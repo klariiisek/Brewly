@@ -134,6 +134,18 @@ describe('Rezervace', () => {
       await assertFails(updateDoc(doc(db, 'reservations', 'r1'), { time: hoursFromNow(48) }));
     });
 
+    it('obsluha označí, že hosté dorazili – jen u potvrzené rezervace', async () => {
+      const db = dbAs(env, 'obsluha');
+      // Čekající nejde rovnou označit jako proběhlou.
+      await assertFails(updateDoc(doc(db, 'reservations', 'r1'), { status: 'probehla' }));
+      await assertSucceeds(updateDoc(doc(db, 'reservations', 'r1'), { status: 'potvrzena', tableNumber: 4 }));
+      await assertSucceeds(updateDoc(doc(db, 'reservations', 'r1'), { status: 'probehla' }));
+    });
+
+    it('zákazník si rezervaci NEoznačí jako proběhlou', async () => {
+      await assertFails(updateDoc(doc(dbAs(env, 'klara'), 'reservations', 'r1'), { status: 'probehla' }));
+    });
+
     it('odmítnutou rezervaci už NEjde potvrdit', async () => {
       const db = dbAs(env, 'obsluha');
       await assertSucceeds(updateDoc(doc(db, 'reservations', 'r1'), { status: 'odmitnuta' }));

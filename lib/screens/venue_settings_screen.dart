@@ -11,6 +11,8 @@ import '../theme/app_theme.dart';
 import '../config/palettes.dart';
 import '../utils/format.dart';
 import '../widgets/app_message.dart';
+import '../widgets/venue_hero.dart';
+import '../widgets/venue_pattern.dart';
 import 'categories_screen.dart';
 
 // Nastavení podniku pro admina: název, slogan, typ a barva.
@@ -220,6 +222,7 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
               buildSectionTitle('Oznámení v menu'),
               TextFormField(
                 controller: announcementController,
+              onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'Oznámení (nepovinné)',
                   hintText: 'Např. Dnes −20 % na všechny dezerty',
@@ -317,85 +320,150 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
   // Náhled úvodu v právě vybrané barvě. Theme(...) = uvnitř náhledu platí
   // jiné téma než ve zbytku obrazovky.
   Widget buildPreview() {
-    final colors = paletteFor(colorKey).colors;
+    // Barvy vybrané palety – v tmavém režimu její tmavá varianta,
+    // aby náhled vypadal přesně jako aplikace u zákazníka.
+    final light = paletteFor(colorKey).colors;
+    final colors = context.colors.isDark ? darkColors(light) : light;
     final name = nameController.text.trim();
     final slogan = sloganController.text.trim();
+    final today = openingDays[DateTime.now().weekday - 1];
 
     return Theme(
       data: AppTheme.build(colors),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: colors.background,
+      child: Builder(
+        builder: (context) => ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.large),
-          border: Border.all(color: colors.muted.withValues(alpha: 0.25)),
-        ),
-        child: Column(
-          children: [
-            Text(
-              'NÁHLED',
-              style: TextStyle(
-                fontSize: 11,
-                letterSpacing: 2,
-                color: colors.muted,
-              ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              border: Border.all(color: colors.muted.withValues(alpha: 0.25)),
             ),
-            const SizedBox(height: 12),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: colors.primary,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(type.icon, size: 34, color: Colors.white),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              name.isEmpty ? 'Název podniku' : name,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-                color: colors.dark,
-              ),
-            ),
-            if (slogan.isNotEmpty)
-              Text(
-                slogan,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: colors.muted),
-              ),
-            const SizedBox(height: 16),
-            // Ukázka hlavičky menu s přechodem barev.
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [colors.primary, colors.accent],
+            // Stejný vzor v pozadí jako v celé aplikaci (zrnka, posypky…).
+            child: CustomPaint(
+              painter: VenuePatternPainter(
+                type: type,
+                color: colors.primary.withValues(
+                  alpha: colors.isDark ? 0.09 : 0.06,
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.medium),
+                cutColor: colors.background,
               ),
-              child: Text(
-                'Dobrý den ${type.emoji}',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                child: Column(
+                  children: [
+                    Text(
+                      'NÁHLED ÚVODU',
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 2,
+                        color: colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Ilustrace v kruhu jako na úvodní obrazovce.
+                    Container(
+                      width: 140,
+                      height: 140,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          center: const Alignment(0, -0.2),
+                          colors: [
+                            colors.surface,
+                            Color.alphaBlend(
+                              colors.primary.withValues(alpha: 0.12),
+                              colors.background,
+                            ),
+                          ],
+                          stops: const [0.25, 1],
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: VenueHero(type: type, size: 108),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      name.isEmpty ? 'Název podniku' : name,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: colors.dark,
+                      ),
+                    ),
+                    if (slogan.isNotEmpty)
+                      Text(
+                        slogan,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.muted),
+                      ),
+                    const SizedBox(height: 8),
+                    // Dnešní otevírací doba (jak ji uvidí zákazník).
+                    Text(
+                      today == null
+                          ? 'Dnes zavřeno'
+                          : 'Dnes ${hoursText(today)}',
+                      style: TextStyle(fontSize: 13, color: colors.muted),
+                    ),
+                    if (announcementController.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.accent.withValues(alpha: 0.16),
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.medium),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.campaign_outlined,
+                                color: colors.accent, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                announcementController.text.trim(),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.dark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        child: const Text('Prohlédnout menu'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {},
+                        icon: const Icon(Icons.event_seat_outlined),
+                        label: const Text('Rezervovat stůl'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {},
-              child: const Text('Prohlédnout menu'),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
 
   Widget buildTypePicker() {
     return Wrap(

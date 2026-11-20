@@ -66,6 +66,14 @@ class ReservationService {
     });
   }
 
+  // Hosté s rezervací dorazili – rezervace proběhla (zmizí upozornění
+  // „Brzy přijdou hosté“, stůl se dál počítá jako obsazený).
+  Future<void> markArrived(String reservationId) {
+    return _reservations.doc(reservationId).update({
+      'status': ReservationStatus.probehla.name,
+    });
+  }
+
   // Obsluha rezervaci odmítne (např. je plno).
   Future<void> decline(String reservationId) {
     return _reservations.doc(reservationId).update({

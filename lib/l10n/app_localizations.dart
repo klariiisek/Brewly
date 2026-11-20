@@ -650,6 +650,12 @@ abstract class AppLocalizations {
   /// **'Zrušena'**
   String get resCancelled;
 
+  /// No description provided for @resDone.
+  ///
+  /// In cs, this message translates to:
+  /// **'Proběhla'**
+  String get resDone;
+
   /// No description provided for @loyaltyCard.
   ///
   /// In cs, this message translates to:

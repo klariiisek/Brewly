@@ -487,7 +487,8 @@ service cloud.firestore {
       }
 
       // Obsluha čekající rezervaci potvrdí (se stolem 0–10, 0 = bez stolu)
-      // nebo odmítne; potvrzenou může ještě odmítnout.
+      // nebo odmítne; potvrzenou může ještě odmítnout, nebo označit, že hosté
+      // dorazili (proběhla).
       function isStaffDecision() {
         let newData = request.resource.data;
         return isStaff()
@@ -497,7 +498,8 @@ service cloud.firestore {
           && newData.tableNumber <= 10
           && (
             (resource.data.status == 'ceka' && newData.status in ['potvrzena', 'odmitnuta'])
-            || (resource.data.status == 'potvrzena' && newData.status == 'odmitnuta')
+            || (resource.data.status == 'potvrzena'
+                && newData.status in ['odmitnuta', 'probehla'])
           );
       }
 

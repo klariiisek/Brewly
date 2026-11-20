@@ -7,10 +7,12 @@ import '../models/reservation.dart';
 import '../screens/staff_home_screen.dart' show ToolColors;
 import '../services/reservation_service.dart';
 import '../theme/app_theme.dart';
+import 'app_message.dart';
 import '../utils/format.dart';
 
 // Vybere potvrzené rezervace, na které hosté přijdou v nejbližší hodině
-// (nebo přišli před chvílí – do 15 minut po čase rezervace).
+// (nebo měli přijít před chvílí – do 15 minut po čase rezervace, kdyby
+// se zpozdili). Jakmile obsluha klepne na „Dorazili“, z upozornění zmizí.
 List<Reservation> soonReservations(List<Reservation> all, DateTime now) {
   final from = now.subtract(const Duration(minutes: 15));
   final to = now.add(
@@ -79,6 +81,15 @@ class _UpcomingReservationsBannerState
     );
   }
 
+  Future<void> markArrived(Reservation reservation) async {
+    try {
+      await widget.reservationService.markArrived(reservation.id);
+    } catch (error) {
+      if (!mounted) return;
+      showAppMessage(context, 'Nepodařilo se uložit, zkuste to znovu');
+    }
+  }
+
   String tableText(Reservation reservation) => reservation.tableNumber > 0
       ? 'Stůl ${reservation.tableNumber}'
       : 'Zatím bez stolu';
@@ -117,14 +128,24 @@ class _UpcomingReservationsBannerState
           ),
           const SizedBox(height: 6),
           for (final reservation in soon)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                '${tableText(reservation)} · ${formatTime(reservation.time)} · '
-                '${reservation.customerName}, '
-                '${formatPeopleCount(reservation.people)}',
-                style: TextStyle(color: colors.dark),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${tableText(reservation)} · '
+                    '${formatTime(reservation.time)} · '
+                    '${reservation.customerName}, '
+                    '${formatPeopleCount(reservation.people)}',
+                    style: TextStyle(color: colors.dark),
+                  ),
+                ),
+                // Hosté přišli → rezervace proběhla a z upozornění zmizí.
+                TextButton.icon(
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('Dorazili'),
+                  onPressed: () => markArrived(reservation),
+                ),
+              ],
             ),
         ],
       ),

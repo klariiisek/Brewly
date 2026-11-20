@@ -15,6 +15,7 @@ Color reservationStatusColor(BuildContext context, ReservationStatus status) {
     case ReservationStatus.odmitnuta:
       return Theme.of(context).colorScheme.error;
     case ReservationStatus.zrusena:
+    case ReservationStatus.probehla:
       return context.colors.muted;
   }
 }

@@ -331,6 +331,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resCancelled => 'Cancelled';
 
   @override
+  String get resDone => 'Completed';
+
+  @override
   String get loyaltyCard => 'Stamp card';
 
   @override

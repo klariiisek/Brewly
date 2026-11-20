@@ -179,6 +179,7 @@
   "resConfirmed": "Potvrzena",
   "resDeclined": "Odmítnuta",
   "resCancelled": "Zrušena",
+  "resDone": "Proběhla",
   "loyaltyCard": "Razítková karta",
   "loyaltyRule": "Za každý kus z kategorie {category} jedno razítko. Každý {goal}. kus máte zdarma.",
   "@loyaltyRule": {

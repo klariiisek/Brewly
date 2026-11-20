@@ -13,7 +13,7 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 | **Technologie** | Flutter / Dart, Firebase (Authentication, Firestore, Hosting) |
 | **Zabezpečení** | bezpečnostní pravidla databáze na serveru |
 | **Jazyky** | zákaznická část česky a anglicky |
-| **Testy** | 104 testů aplikace + 73 testů bezpečnostních pravidel |
+| **Testy** | 105 testů aplikace + 75 testů bezpečnostních pravidel |
 
 ---
 
@@ -95,8 +95,8 @@ Aplikace rozlišuje čtyři typy uživatelů. Co kdo smí, nehlídá jen aplikac
 - **úvodní obrazovka s barevnými dlaždicemi** (Objednávky, Rezervace, Docházka, Stoly), přepínačem **Otevřeno / Zavřeno** a živými čísly,
 - **červená čísla na dlaždicích** ukazují, co čeká na vyřízení (nové objednávky a požadavky, nepotvrzené rezervace),
 - **objednávky** v záložkách Požadavky, Aktivní a Dokončené, posun do dalšího stavu jedním tlačítkem. Zvolené možnosti (např. „Mléko: Ovesné“) jsou u položky zvýrazněné,
-- **rezervace**: nahoře čekající žádosti, pod nimi potvrzené po dnech. Při potvrzení jde rovnou přidělit stůl. Stůl, který má v tu dobu jiná rezervace, nejde vybrat.
-- **upozornění „Brzy přijdou hosté s rezervací“** hodinu předem (stůl, čas, počet osob), aby obsluha stůl včas uvolnila,
+- **rezervace**: nahoře čekající žádosti, pod nimi potvrzené po dnech. Při potvrzení jde rovnou přidělit stůl. U stolu, který má v tu dobu jiná rezervace (počítá se, že hosté sedí 2 hodiny), se aplikace zeptá, jestli ho opravdu přidělit – hosté mohli odejít dřív, rozhoduje obsluha.
+- **upozornění „Brzy přijdou hosté s rezervací“** hodinu předem (stůl, čas, počet osob), aby obsluha stůl včas uvolnila. Když hosté přijdou, obsluha klepne na **Dorazili** a upozornění zmizí,
 - **QR kódy stolů** k vytištění (obnovit je smí jen admin),
 - **docházka** (jako v pokladním systému Dotykačka): Příchod, Odchod a odpracované hodiny za měsíc.
 
@@ -107,7 +107,7 @@ Umí všechno co obsluha, a navíc:
 - **možnosti produktů**: vlastní skupiny jako „Mléko“ (kravské, ovesné +15 Kč…) nebo sezónní „Sirup“ (pumpkin spice jen na podzim) a jejich zapnutí u jednotlivých produktů, **nahrání celého menu z CSV** (např. z Excelu) s kontrolou chyb,
 - **kategorie**: přidání, přejmenování, smazání a řazení přetažením,
 - **nastavení podniku**:
-  - název, slogan, typ podniku a **barva aplikace** z 8 palet (přebarví se živě i zákazníkům),
+  - název, slogan, typ podniku a **barva aplikace** z 8 palet (přebarví se živě i zákazníkům). Nahoře je **náhled úvodu** přesně tak, jak ho uvidí zákazník,
   - **oznámení v menu** (např. „Dnes −20 % na dezerty“) a informace pro zákazníky,
   - **razítková karta**: zapnutí, kategorie a kolikátý kus je zdarma (3.–20.),
   - **otevírací doba** pro každý den v týdnu (zákazník ji vidí v informacích o podniku a na úvodu „Dnes 8:00–20:00“, podle ní se nabízejí i časy rezervací),
@@ -171,9 +171,9 @@ Klepnutím na název skupiny se snímky rozbalí.
 
 <img src="docs/screenshots/cisla-na-dlazdicich.png" alt="Červená čísla na dlaždicích" width="600">
 
-**Upozornění na rezervaci.** Hodinu předem se obsluze na úvodu (i nad objednávkami) ukáže, ke kterému stolu brzy přijdou hosté s rezervací.
+**Upozornění na rezervaci a obsazený stůl.** Hodinu předem se obsluze na úvodu (i nad objednávkami) ukáže, ke kterému stolu brzy přijdou hosté s rezervací. Když dorazí, obsluha klepne na **Dorazili**. Vpravo dotaz, když obsluha přiděluje stůl, který má v tu dobu jiná rezervace.
 
-<img src="docs/screenshots/upozorneni-rezervace.png" alt="Upozornění Brzy přijdou hosté s rezervací" width="600">
+![Upozornění Brzy přijdou hosté s rezervací a dotaz na obsazený stůl](docs/screenshots/upozorneni-rezervace.png)
 
 **Kontrola odměny u obsluhy.** Obsluha u objednávky vidí, který kus je zdarma, a aplikace jí potvrdí, že zákazník měl kartu opravdu plnou. Vpravo stejná objednávka u zákazníka.
 
@@ -479,7 +479,7 @@ flowchart TB
 | `time` | čas | den a čas rezervace |
 | `people` | číslo | počet osob (1–12) |
 | `note` | text | poznámka zákazníka (nepovinná) |
-| `status` | text | `ceka` / `potvrzena` / `odmitnuta` / `zrusena` |
+| `status` | text | `ceka` / `potvrzena` / `odmitnuta` / `zrusena` / `probehla` (hosté dorazili) |
 | `tableNumber` | číslo | stůl přidělený obsluhou, `0` = zatím žádný |
 | `createdAt` | čas | |
 
@@ -604,7 +604,7 @@ Bezpečnostní pravidla neumí projít víc dokumentů najednou ani sečíst sez
 |---|---|---|
 | **Cena objednávky** | pravidla jen to, že je kladná a rozumně vysoká. Obsluha u každé objednávky vidí **výrazné upozornění**, když součet (i s příplatky za možnosti) nesedí nebo základní cena položky nesouhlasí s menu. | Obsluha objednávku předává osobně a platba probíhá u ní. |
 | **Plná razítková karta** | obsluha u objednávky s odměnou vidí „karta ověřena ✓“, nebo červené upozornění | Pravidla by musela projít všechny objednávky zákazníka. |
-| **Obsazený stůl u rezervace** | aplikace nedovolí vybrat stůl, který má v tu dobu jiná rezervace | Rezervace potvrzuje vždy obsluha. |
+| **Obsazený stůl u rezervace** | aplikace upozorní a zeptá se, když obsluha vybere stůl, který má v tu dobu jiná rezervace | Rezervace potvrzuje vždy obsluha a ví, jestli hosté už odešli. |
 | **Rezervace jen v otevírací době a limit 3 rezervací** | aplikace nabízí jen dny a časy, kdy je otevřeno, a hlídá limit | Každá rezervace stejně čeká na potvrzení obsluhou. |
 | **Smazání jen prázdné kategorie** | aplikace | Smí to jen admin. |
 
@@ -658,7 +658,7 @@ firebase deploy --only hosting
 flutter test
 ```
 
-Projekt má **104 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
+Projekt má **105 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
 
 Testují například:
 - objednávku od menu přes košík až po stav u obsluhy,

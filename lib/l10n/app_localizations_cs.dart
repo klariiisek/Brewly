@@ -333,6 +333,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get resCancelled => 'Zrušena';
 
   @override
+  String get resDone => 'Proběhla';
+
+  @override
   String get loyaltyCard => 'Razítková karta';
 
   @override

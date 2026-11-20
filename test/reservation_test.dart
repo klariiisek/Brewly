@@ -343,7 +343,7 @@ void main() {
     expect(occupied[2]!.customerName, 'Jana');
   });
 
-  testWidgets('Obsluha nemůže dát jeden stůl dvěma rezervacím najednou', (
+  testWidgets('Obsazený stůl: aplikace se zeptá, obsluha rozhodne', (
     WidgetTester tester,
   ) async {
     useTallScreen(tester);
@@ -377,14 +377,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Stůl 2 je obsazený: Jana, 18:00'), findsOneWidget);
-    final table2 = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, '2'),
-    );
-    expect(table2.onSelected, isNull);
-    final table3 = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, '3'),
-    );
-    expect(table3.onSelected, isNotNull);
+
+    // Obsazený stůl jde vybrat, ale aplikace se zeptá.
+    await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(ElevatedButton, 'Potvrdit'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Stůl 2 je obsazený'), findsOneWidget);
+
+    // „Vybrat jiný“ → nic se neuloží, výběr stolu zůstane otevřený.
+    await tester.tap(find.text('Vybrat jiný'));
+    await tester.pumpAndSettle();
+    final petr = (await db.collection('reservations')
+            .where('customerName', isEqualTo: 'Petr')
+            .get())
+        .docs
+        .single;
+    expect(petr.data()['status'], 'ceka');
+
+    // „Přidělit“ (hosté už třeba odešli) → potvrzeno se stolem 2.
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(ElevatedButton, 'Potvrdit'),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Přidělit'));
+    await tester.pumpAndSettle();
+    final saved = (await petr.reference.get()).data()!;
+    expect(saved['status'], 'potvrzena');
+    expect(saved['tableNumber'], 2);
   });
 
   testWidgets('Zákazník nemůže mít víc než 3 nadcházející rezervace', (
@@ -486,5 +510,45 @@ void main() {
       '', '09:00-17:00', '09:00-17:00', '09:00-17:00',
       '09:00-17:00', '09:00-17:00', '',
     ]);
+  });
+
+  testWidgets('Obsluha klepne na „Dorazili“ – upozornění zmizí, stůl dál obsazený',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final db = FakeFirebaseFirestore();
+    await db.collection('users').doc(testUser.uid).set({'role': 'obsluha'});
+    final soon = DateTime.now().add(const Duration(minutes: 30));
+    final reservation = await db.collection('reservations').add({
+      'userId': 'petr',
+      'customerName': 'Petr',
+      'time': Timestamp.fromDate(soon),
+      'people': 4,
+      'note': '',
+      'status': 'potvrzena',
+      'tableNumber': 4,
+    });
+
+    await pumpApp(tester, await buildTestApp(db: db));
+    expect(find.text('Brzy přijdou hosté s rezervací'), findsOneWidget);
+    await tester.tap(find.text('Dorazili'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Brzy přijdou hosté s rezervací'), findsNothing);
+    expect((await reservation.get()).data()!['status'], 'probehla');
+
+    // Stůl 4 je pro rezervaci o hodinu později pořád obsazený.
+    final arrived = Reservation.fromMap(
+      reservation.id,
+      (await reservation.get()).data()!,
+    );
+    final later = Reservation.fromMap('nova', {
+      'time': Timestamp.fromDate(soon.add(const Duration(hours: 1))),
+      'status': 'ceka',
+    });
+    expect(
+      occupiedTables(later, [arrived], duration: const Duration(hours: 2))
+          .keys,
+      [4],
+    );
   });
 }

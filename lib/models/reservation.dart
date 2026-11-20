@@ -8,7 +8,8 @@ export 'opening_hours.dart';
 
 // Stav rezervace. Nová rezervace čeká, až ji obsluha potvrdí nebo odmítne.
 // Zákazník ji může zrušit (dokud čeká nebo je potvrzená).
-enum ReservationStatus { ceka, potvrzena, odmitnuta, zrusena }
+// Když hosté přijdou, obsluha klepne na „Dorazili“ → proběhla.
+enum ReservationStatus { ceka, potvrzena, odmitnuta, zrusena, probehla }
 
 // Název stavu v jazyce aplikace (t = překlady, viz lib/l10n).
 String reservationStatusText(AppLocalizations t, ReservationStatus status) {
@@ -21,6 +22,8 @@ String reservationStatusText(AppLocalizations t, ReservationStatus status) {
       return t.resDeclined;
     case ReservationStatus.zrusena:
       return t.resCancelled;
+    case ReservationStatus.probehla:
+      return t.resDone;
   }
 }
 
@@ -85,7 +88,9 @@ Map<int, Reservation> occupiedTables(
   return {
     for (final other in all)
       if (other.id != reservation.id &&
-          other.status == ReservationStatus.potvrzena &&
+          // I když už hosté dorazili, u stolu ještě sedí.
+          (other.status == ReservationStatus.potvrzena ||
+              other.status == ReservationStatus.probehla) &&
           other.tableNumber > 0 &&
           other.time.difference(reservation.time).abs() < duration)
         other.tableNumber: other,

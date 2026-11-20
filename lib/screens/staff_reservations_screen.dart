@@ -188,6 +188,16 @@ class _StaffReservationsScreenState extends State<StaffReservationsScreen> {
           onPressed: () => decline(reservation),
           child: const Text('Odmítnout'),
         ),
+        if (reservation.status == ReservationStatus.potvrzena &&
+            isToday(reservation.time))
+          ElevatedButton.icon(
+            icon: const Icon(Icons.check, size: 18),
+            label: const Text('Dorazili'),
+            onPressed: () => save(
+              () => widget.services.reservations.markArrived(reservation.id),
+              'Hosté dorazili – rezervace proběhla',
+            ),
+          ),
         if (reservation.status == ReservationStatus.ceka)
           ElevatedButton(
             onPressed: () => confirm(reservation, all),
@@ -233,8 +243,8 @@ String capitalize(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
 // Potvrzení rezervace s výběrem stolu (nepovinné – stůl jde určit
-// i až při příchodu hostů). Stoly obsazené v tu dobu jinou rezervací
-// nejde vybrat, aby jeden stůl nedostali dva hosté najednou.
+// i až při příchodu hostů). U stolu obsazeného v tu dobu jinou rezervací
+// se aplikace zeptá, jestli ho opravdu přidělit (hosté mohli odejít dřív).
 class TablePickerDialog extends StatefulWidget {
   final Reservation reservation;
   // Číslo stolu → rezervace, která ho v tu dobu už má.
@@ -252,6 +262,38 @@ class TablePickerDialog extends StatefulWidget {
 
 class _TablePickerDialogState extends State<TablePickerDialog> {
   int table = 0;
+
+  // Potvrzení. Když je vybraný stůl v tu dobu „obsazený“ jinou rezervací,
+  // nejdřív se zeptáme – hosté ale mohli odejít dřív, proto to obsluha
+  // smí udělat (rozhoduje ona, aplikace jen upozorní).
+  Future<void> confirm() async {
+    final other = widget.occupied[table];
+    if (other != null) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Stůl $table je obsazený'),
+          content: Text(
+            'V tu dobu ho má rezervace ${other.customerName} '
+            '(${formatTime(other.time)}). Přidělit ho i přesto? '
+            '(Třeba když už hosté odešli.)',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Vybrat jiný'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Přidělit'),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
+    if (mounted) Navigator.pop(context, table);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -281,12 +323,18 @@ class _TablePickerDialogState extends State<TablePickerDialog> {
               ),
               for (var number = 1; number <= AppConfig.tableCount; number++)
                 ChoiceChip(
+                  // Obsazený stůl má ikonku – vybrat ho jde, ale aplikace
+                  // se pak zeptá, jestli opravdu.
+                  avatar: widget.occupied.containsKey(number)
+                      ? Icon(
+                          Icons.event_busy,
+                          size: 16,
+                          color: Theme.of(context).colorScheme.error,
+                        )
+                      : null,
                   label: Text('$number'),
                   selected: table == number,
-                  // Obsazený stůl je šedý a nejde vybrat.
-                  onSelected: widget.occupied.containsKey(number)
-                      ? null
-                      : (_) => setState(() => table = number),
+                  onSelected: (_) => setState(() => table = number),
                 ),
             ],
           ),
@@ -307,10 +355,7 @@ class _TablePickerDialogState extends State<TablePickerDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Zpět'),
         ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(context, table),
-          child: const Text('Potvrdit'),
-        ),
+        ElevatedButton(onPressed: confirm, child: const Text('Potvrdit')),
       ],
     );
   }

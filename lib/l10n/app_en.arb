@@ -92,6 +92,7 @@
   "resConfirmed": "Confirmed",
   "resDeclined": "Declined",
   "resCancelled": "Cancelled",
+  "resDone": "Completed",
   "loyaltyCard": "Stamp card",
   "loyaltyRule": "One stamp for every item from {category}. Every item no. {goal} is on us.",
   "loyaltyReady": "🎉 Item no. {goal} is on us! Redeem it in your cart.",
