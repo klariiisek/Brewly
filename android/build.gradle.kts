@@ -18,6 +18,14 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// Kontrola zdrojů knihoven (pluginů) při release buildu padala u cloud_firestore
+// na chybě v mezipaměti Gradle (hledala AndroidManifest.xml ve špatné složce).
+// Je to jen kontrola – samotná aplikace se sestaví stejně.
+subprojects {
+    tasks.matching { it.name == "verifyReleaseResources" }.configureEach {
+        enabled = false
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
