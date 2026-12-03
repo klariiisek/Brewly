@@ -90,7 +90,7 @@ Aplikace rozlišuje čtyři typy uživatelů. Co kdo smí, nehlídá jen aplikac
 - zákaznická část je **česky i anglicky**. Jazyk se vybere podle telefonu (čeština a slovenština = česky, ostatní = anglicky), nebo tlačítkem **English / Čeština** na úvodu, v menu a v profilu. Zvolený jazyk si telefon (prohlížeč) zapamatuje i po zavření aplikace. Názvy produktů a kategorií zůstávají tak, jak je napsal podnik.
 
 **Účet**
-- registrace a přihlášení **e-mailem a heslem** nebo **přes Google**, obnovení zapomenutého hesla,
+- registrace a přihlášení **e-mailem a heslem** nebo **přes Google** (na webu oknem Googlu, v aplikaci pro Android výběrem účtu z telefonu), obnovení zapomenutého hesla,
 - **profil**: avatar (ikonka a barva, nebo fotka z Google), změna jména a hesla,
 - **světlý / tmavý vzhled**, nebo podle systému. Volba se uloží k účtu.
 
@@ -753,7 +753,6 @@ Platby by otevřely i **objednávku předem s vyzvednutím** (kafe s sebou bez f
 
 ## 🗺️ Plánované funkce
 
-- 🔑 **Přihlášení přes Google v aplikaci pro Android** (na webu už funguje).
 - 💳 **Online platby** (viz [Návrh zpoplatnění](#-návrh-zpoplatnění)).
 
 ---
