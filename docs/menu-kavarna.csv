@@ -1,0 +1,36 @@
+název;cena;kategorie;popis
+Espresso;55;Káva;Výběrová káva z čerstvě mletých zrn, plné tělo s tóny čokolády a ořechů.
+Ristretto;55;Káva;Kratší a koncentrovanější espresso, sladší a intenzivnější chuť.
+Doppio;75;Káva;Dvojité espresso pro ty, kdo potřebují pořádně nakopnout.
+Lungo;59;Káva;Prodloužené espresso, jemnější a lehčí.
+Americano;65;Káva;Espresso doplněné horkou vodou, podáváme s mlékem bokem na přání.
+Macchiato;62;Káva;Espresso s kapkou mléčné pěny.
+Cappuccino;79;Káva;Espresso s napěněným mlékem a hustou mléčnou pěnou.
+Flat white;85;Káva;Dvojité espresso s jemně napěněným mlékem, výrazná kávová chuť.
+Latte;85;Káva;Espresso s větším množstvím teplého mléka a tenkou vrstvou pěny.
+Espresso tonic;95;Káva;Osvěžující espresso nalité na tonik s ledem a plátkem pomeranče.
+Cold brew;89;Káva;Káva louhovaná 16 hodin za studena, podáváme s ledem.
+Ledové latte;95;Káva;Espresso s vychlazeným mlékem a ledem.
+Sypaný čaj;75;Čaj a čokoláda;Konvička sypaného čaje (0,4 l) – černý, zelený, ovocný nebo bylinný, zeptejte se obsluhy.
+Matcha latte;99;Čaj a čokoláda;Japonský zelený čaj matcha s napěněným mlékem.
+Chai latte;95;Čaj a čokoláda;Kořeněný černý čaj se skořicí, kardamomem a zázvorem, s napěněným mlékem.
+Horká čokoláda;89;Čaj a čokoláda;Hustá čokoláda z belgické hořké čokolády, se šlehačkou na přání.
+Domácí limonáda;79;Limonády a nealko;Limonáda podle sezóny (0,4 l) – citron s mátou, malina nebo okurka s limetkou.
+Fresh pomerančový džus;89;Limonády a nealko;Čerstvě vymačkaný pomerančový džus (0,3 l).
+Kombucha;85;Limonády a nealko;Kvašený čajový nápoj, lehce perlivý a osvěžující (0,33 l).
+Voda perlivá / neperlivá;45;Limonády a nealko;Minerální voda (0,33 l).
+Avokádový toast;175;Snídaně;Kváskový chléb s avokádem, sázeným vejcem, ředkvičkami a semínky.
+Míchaná vajíčka se slaninou;165;Snídaně;Tři vejce s pažitkou, křupavou slaninou a opečeným kváskovým chlebem.
+Granola s jogurtem;135;Snídaně;Domácí pečená granola s řeckým jogurtem, čerstvým ovocem a medem.
+Bagel s lososem;189;Snídaně;Bagel s uzeným lososem, žervé, kapary a červenou cibulkou.
+Croissant se šunkou a sýrem;129;Snídaně;Teplý máslový croissant s šunkou od kosti a sýrem ementál.
+Máslový croissant;55;Dezerty;Křupavý francouzský croissant z pravého másla.
+Cheesecake;95;Dezerty;Krémový tvarohový dort na křupavém sušenkovém základu s ovocnou omáčkou.
+Tiramisu;109;Dezerty;Italský dezert z piškotů namočených v espressu a mascarpone krému.
+Mrkvový dort;99;Dezerty;Vláčný mrkvový dort s vlašskými ořechy a krémem z čerstvého sýra.
+Brownie;69;Dezerty;Čokoládové brownie s vlašskými ořechy, uvnitř vláčné.
+Banánový chlebíček;75;Dezerty;Domácí banánový chlebíček, podáváme opečený s máslem.
+Prosecco;89;Víno a drinky;Italské šumivé víno (0,1 l).
+Bílé víno;95;Víno a drinky;Moravské suché bílé víno, ptejte se na aktuální odrůdu (0,15 l).
+Aperol Spritz;145;Víno a drinky;Aperol, prosecco a sodovka s ledem a pomerančem.
+Espresso martini;165;Víno a drinky;Vodka, kávový likér a čerstvé espresso.

@@ -252,9 +252,23 @@ void main() {
     expect(guessDrinkIcon('Domácí limonáda', 'Nápoje'), DrinkIcon.lemonade);
     expect(guessDrinkIcon('Tiramisu', 'Dezerty'), DrinkIcon.cake);
     expect(guessDrinkIcon('Zelený čaj', 'Nápoje'), DrinkIcon.tea);
+    // Konkrétnější názvy mají přednost: matcha latte není káva,
+    // espresso martini je koktejl.
+    expect(guessDrinkIcon('Matcha latte', 'Čaj'), DrinkIcon.matcha);
+    expect(guessDrinkIcon('Chai latte', 'Čaj'), DrinkIcon.chai);
+    expect(guessDrinkIcon('Espresso martini', 'Drinky'), DrinkIcon.cocktail);
+    expect(guessDrinkIcon('Aperol Spritz', 'Drinky'), DrinkIcon.spritz);
+    expect(guessDrinkIcon('Prosecco', 'Víno'), DrinkIcon.sparkling);
+    expect(guessDrinkIcon('Bílé víno', 'Víno'), DrinkIcon.wine);
+    expect(guessDrinkIcon('Fresh pomerančový džus', 'Nealko'), DrinkIcon.juice);
+    expect(guessDrinkIcon('Voda perlivá', 'Nealko'), DrinkIcon.water);
+    expect(guessDrinkIcon('Máslový croissant', 'Dezerty'), DrinkIcon.croissant);
+    expect(guessDrinkIcon('Avokádový toast', 'Snídaně'), DrinkIcon.toast);
+    expect(guessDrinkIcon('Míchaná vajíčka', 'Snídaně'), DrinkIcon.egg);
+    expect(guessDrinkIcon('Granola s jogurtem', 'Snídaně'), DrinkIcon.bowl);
     // Neznámý produkt v kávové kategorii = šálek kávy.
     expect(guessDrinkIcon('Specialita dne', 'Káva'), DrinkIcon.espresso);
-    // Jídlo nakreslenou ikonu nemá (použije se ikona kategorie).
+    // Jídlo bez nakreslené ikony (použije se ikona kategorie).
     expect(guessDrinkIcon('Burger', 'Jídlo'), isNull);
 
     // Ikona vybraná adminem má přednost před odhadem.
