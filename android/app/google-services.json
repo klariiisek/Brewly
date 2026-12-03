@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "293355752303-5ekqt67lt3ojov4evacss9okr2cah79s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cz.brewly.app",
+            "certificate_hash": "5e21774ce7fad6c3f2f7d034da76ab3ae6ca2c9d"
+          }
+        },
+        {
           "client_id": "293355752303-jkcja05ti33f95o97u6e344ktjom2072.apps.googleusercontent.com",
           "client_type": 3
         }

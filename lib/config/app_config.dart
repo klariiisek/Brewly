@@ -21,6 +21,12 @@ class AppConfig {
   // Adresa, na které aplikace běží. Je v QR kódech na stolech.
   static const String appUrl = 'https://brewly-9e944.web.app';
 
+  // Přihlášení přes Google v aplikaci pro Android: ID „webového klienta“
+  // z Firebase (google-services.json, client_type 3). Není tajné – Google
+  // podle něj jen pozná, pro který projekt se přihlašuje.
+  static const String googleWebClientId =
+      '293355752303-jkcja05ti33f95o97u6e344ktjom2072.apps.googleusercontent.com';
+
   // ---------- Podnik ----------
 
   // Počet stolů. Každý stůl má QR kód s tajným kódem. [pravidla]

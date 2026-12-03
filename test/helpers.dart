@@ -52,7 +52,10 @@ Future<Widget> buildTestApp({
   return MyApp(
     cart: cart ?? Cart(),
     services: AppServices(
-      auth: AuthService(MockFirebaseAuth(signedIn: signedIn, mockUser: testUser)),
+      auth: AuthService(
+        MockFirebaseAuth(signedIn: signedIn, mockUser: testUser),
+        googlePopup: true,
+      ),
       users: UserService(database),
       products: productService,
       orders: OrderService(database),

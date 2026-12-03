@@ -36,6 +36,8 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
         widget.onSignedIn();
       }
     } catch (error) {
+      // Přesný důvod do terminálu (při ladění), zákazník uvidí srozumitelnou hlášku.
+      debugPrint('Přihlášení přes Google selhalo: $error');
       if (!mounted) return;
       showAppMessage(context, authErrorMessage(error, context.t));
     } finally {

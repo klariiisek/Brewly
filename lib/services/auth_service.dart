@@ -1,11 +1,24 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../config/app_config.dart';
 import '../l10n/language.dart';
 
 // Služba pro přihlašování přes Firebase Authentication.
 class AuthService {
   final FirebaseAuth auth;
 
-  AuthService(this.auth);
+  // Přihlášení přes Google oknem prohlížeče (web). V aplikaci pro Android
+  // se místo toho použije výběr účtu z telefonu (balíček google_sign_in).
+  // Testy si okno vynutí, protože falešné přihlášení umí jen tohle.
+  final bool googlePopup;
+
+  AuthService(this.auth, {bool? googlePopup})
+      : googlePopup = googlePopup ?? kIsWeb;
+
+  // Balíček google_sign_in se musí před prvním použitím jednou nastavit.
+  static Future<void>? _googleReady;
 
   // Proud, který pošle nového uživatele pokaždé, když se někdo přihlásí,
   // odhlásí nebo změní své údaje (např. jméno). Odhlášený = null.
@@ -30,10 +43,12 @@ class AuthService {
     await credential.user?.updateDisplayName(name.trim());
   }
 
-  // Přihlášení přes Google: otevře okno Googlu, kde si uživatel vybere účet.
+  // Přihlášení přes Google: uživatel si vybere účet (na webu v okně
+  // Googlu, v telefonu ze seznamu účtů v telefonu).
   // Když se přihlašuje poprvé, Firebase mu účet sám založí.
-  // Vrátí true, když se přihlásil, a false, když okno zavřel.
+  // Vrátí true, když se přihlásil, a false, když výběr zavřel.
   Future<bool> signInWithGoogle() async {
+    if (!googlePopup) return _signInWithGoogleOnPhone();
     try {
       await auth.signInWithPopup(GoogleAuthProvider());
       return true;
@@ -47,7 +62,41 @@ class AuthService {
     }
   }
 
-  Future<void> signOut() => auth.signOut();
+  // Android: Google ověří účet v telefonu a vrátí „průkaz“ (idToken).
+  // Ten předáme Firebase, která podle něj uživatele přihlásí – výsledek
+  // je stejný účet jako při přihlášení přes Google na webu.
+  Future<bool> _signInWithGoogleOnPhone() async {
+    final google = GoogleSignIn.instance;
+    _googleReady ??= google.initialize(
+      serverClientId: AppConfig.googleWebClientId,
+    );
+    await _googleReady;
+    try {
+      final account = await google.authenticate();
+      final credential = GoogleAuthProvider.credential(
+        idToken: account.authentication.idToken,
+      );
+      await auth.signInWithCredential(credential);
+      return true;
+    } on GoogleSignInException catch (error) {
+      // Zavřený výběr účtu není chyba.
+      if (error.code == GoogleSignInExceptionCode.canceled) return false;
+      rethrow;
+    }
+  }
+
+  Future<void> signOut() async {
+    // V telefonu se odhlásí i z Googlu, aby se příště znovu nabídl
+    // výběr účtu (jinak by se přihlásil automaticky ten minulý).
+    if (!googlePopup && _googleReady != null) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {
+        // Když odhlášení z Googlu nevyjde, z aplikace se odhlásí stejně.
+      }
+    }
+    await auth.signOut();
+  }
 
   // Změní jméno účtu (to se pak ukládá do nových objednávek).
   Future<void> updateName(String name) async {
