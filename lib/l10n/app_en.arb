@@ -89,6 +89,7 @@
   "wifiPassword": "Password: {password}",
   "copyPassword": "Copy password",
   "passwordCopied": "Password copied",
+  "wifiSignIn": "Sign in to see the password",
   "googleSignedIn": "Signed in with Google",
   "or": "or",
   "signingIn": "Signing in…",

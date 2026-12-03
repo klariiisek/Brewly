@@ -146,7 +146,7 @@ service cloud.firestore {
       function isValidSettings() {
         let settings = request.resource.data;
         return settings.keys().hasOnly(['name', 'slogan', 'color', 'type', 'categoryOrder',
-            'isOpen', 'announcement', 'address', 'openingHours', 'wifiName', 'wifiPassword',
+            'isOpen', 'announcement', 'address', 'openingHours', 'wifiName',
             'loyaltyEnabled', 'loyaltyCategoryId', 'loyaltyGoal', 'reservationHours',
             'openingDays'])
           && settings.name is string && settings.name.size() > 0 && settings.name.size() <= 40
@@ -163,7 +163,6 @@ service cloud.firestore {
           // ve starých datech můžou být.
           && isShortText('openingHours', 300)
           && isShortText('wifiName', 50)
-          && isShortText('wifiPassword', 50)
           // Razítková karta: zapnutá, kategorie a počet razítek (3–20).
           && settings.get('loyaltyEnabled', false) is bool
           && isShortText('loyaltyCategoryId', 100)
@@ -189,6 +188,19 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['isOpen'])
         && request.resource.data.isOpen is bool;
 
+      allow delete: if false;
+    }
+
+    // ---------- Soukromé nastavení ----------
+    // Heslo k Wi-Fi. Je zvlášť, protože settings/venue čte kdokoli
+    // (i nepřihlášený) – heslo smí vidět jen přihlášený uživatel.
+    // Heslo do veřejného dokumentu uložit nejde (není mezi povolenými poli).
+    match /settings/private {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['wifiPassword'])
+        && request.resource.data.wifiPassword is string
+        && request.resource.data.wifiPassword.size() <= 50;
       allow delete: if false;
     }
 

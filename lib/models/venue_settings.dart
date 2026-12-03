@@ -35,9 +35,15 @@ class VenueSettings {
   final String announcement; // oznámení nahoře v menu (prázdné = žádné)
 
   // Informace pro zákazníky (prázdné = nezobrazí se).
+  // Heslo k Wi-Fi tady NENÍ – je v samostatném dokumentu settings/private,
+  // který smí číst jen přihlášený (tento dokument čte kdokoli).
   final String address;
   final String wifiName;
-  final String wifiPassword;
+
+  // Heslo k Wi-Fi ze starší verze aplikace (byla ve veřejném dokumentu).
+  // Jen se načte, aby ho admin při dalším uložení přesunul na bezpečné
+  // místo – do databáze se sem už neukládá (není v toMap).
+  final String oldWifiPassword;
 
   // Razítková karta: zapnutá?, za kterou kategorii jsou razítka
   // a kolik razítek je potřeba na odměnu.
@@ -66,7 +72,7 @@ class VenueSettings {
     this.announcement = '',
     this.address = '',
     this.wifiName = '',
-    this.wifiPassword = '',
+    this.oldWifiPassword = '',
     this.loyaltyEnabled = false,
     this.loyaltyCategoryId = '',
     this.loyaltyGoal = AppConfig.defaultLoyaltyGoal,
@@ -138,7 +144,7 @@ class VenueSettings {
       announcement: text('announcement', ''),
       address: text('address', ''),
       wifiName: text('wifiName', ''),
-      wifiPassword: text('wifiPassword', ''),
+      oldWifiPassword: text('wifiPassword', ''),
       loyaltyEnabled: data['loyaltyEnabled'] as bool? ?? false,
       loyaltyCategoryId: text('loyaltyCategoryId', ''),
       loyaltyGoal: data['loyaltyGoal'] as int? ?? AppConfig.defaultLoyaltyGoal,
@@ -166,7 +172,6 @@ class VenueSettings {
     String? announcement,
     String? address,
     String? wifiName,
-    String? wifiPassword,
     bool? loyaltyEnabled,
     String? loyaltyCategoryId,
     int? loyaltyGoal,
@@ -181,7 +186,6 @@ class VenueSettings {
       announcement: announcement ?? this.announcement,
       address: address ?? this.address,
       wifiName: wifiName ?? this.wifiName,
-      wifiPassword: wifiPassword ?? this.wifiPassword,
       loyaltyEnabled: loyaltyEnabled ?? this.loyaltyEnabled,
       loyaltyCategoryId: loyaltyCategoryId ?? this.loyaltyCategoryId,
       loyaltyGoal: loyaltyGoal ?? this.loyaltyGoal,
@@ -198,7 +202,6 @@ class VenueSettings {
       'announcement': announcement,
       'address': address,
       'wifiName': wifiName,
-      'wifiPassword': wifiPassword,
       'loyaltyEnabled': loyaltyEnabled,
       'loyaltyCategoryId': loyaltyCategoryId,
       'loyaltyGoal': loyaltyGoal,

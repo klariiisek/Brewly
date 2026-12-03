@@ -325,6 +325,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get passwordCopied => 'Heslo zkopírováno';
 
   @override
+  String get wifiSignIn => 'Heslo uvidíte po přihlášení';
+
+  @override
   String get googleSignedIn => 'Přihlášení přes Google proběhlo úspěšně';
 
   @override

@@ -7,7 +7,7 @@ import '../models/cart_item.dart';
 import '../models/product.dart';
 import '../models/product_option.dart';
 import '../models/venue_settings.dart';
-import '../services/product_service.dart';
+import '../services/app_services.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/empty_state.dart';
@@ -19,7 +19,7 @@ import '../widgets/language_button.dart';
 
 class MenuScreen extends StatefulWidget {
   final Cart cart;
-  final ProductService productService;
+  final AppServices services;
 
   // Zavolá se, když se změní obsah košíku (aby se aktualizovalo číslo v liště).
   final VoidCallback onCartChanged;
@@ -34,7 +34,7 @@ class MenuScreen extends StatefulWidget {
   const MenuScreen({
     super.key,
     required this.cart,
-    required this.productService,
+    required this.services,
     required this.onCartChanged,
     required this.onOpenCart,
     this.favorites = const {},
@@ -64,8 +64,8 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   void initState() {
     super.initState();
-    productsStream = widget.productService.watchProducts();
-    groupsSubscription = widget.productService.options.watchGroups().listen(
+    productsStream = widget.services.products.watchProducts();
+    groupsSubscription = widget.services.products.options.watchGroups().listen(
       (groups) {
         if (mounted) setState(() => optionGroups = groups);
       },
@@ -354,7 +354,7 @@ class _MenuScreenState extends State<MenuScreen> {
     return IconButton(
       icon: const Icon(Icons.info_outline, color: Colors.white),
       tooltip: context.t.venueInfo,
-      onPressed: () => showVenueInfo(context),
+      onPressed: () => showVenueInfo(context, widget.services),
     );
   }
 

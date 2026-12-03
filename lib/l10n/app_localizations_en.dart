@@ -323,6 +323,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordCopied => 'Password copied';
 
   @override
+  String get wifiSignIn => 'Sign in to see the password';
+
+  @override
   String get googleSignedIn => 'Signed in with Google';
 
   @override

@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/venue_settings.dart';
+import '../services/app_services.dart';
 import '../theme/app_theme.dart';
 import 'app_message.dart';
 import '../l10n/language.dart';
 
 // Otevře zespodu okno s informacemi o podniku: adresa, otevírací doba, Wi-Fi.
-void showVenueInfo(BuildContext context) {
+void showVenueInfo(BuildContext context, AppServices services) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => const VenueInfoSheet(),
+    builder: (context) => VenueInfoSheet(services: services),
   );
 }
 
 class VenueInfoSheet extends StatelessWidget {
-  const VenueInfoSheet({super.key});
+  // Kvůli heslu k Wi-Fi: kdo je přihlášený a odkud heslo načíst.
+  final AppServices services;
+
+  const VenueInfoSheet({super.key, required this.services});
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +127,10 @@ class VenueInfoSheet extends StatelessWidget {
   }
 
   // Wi-Fi v rámečku, heslo jde jedním klepnutím zkopírovat.
+  // Heslo je v soukromém dokumentu, který databáze ukáže jen
+  // přihlášenému – nepřihlášený uvidí jen název sítě.
   Widget buildWifi(BuildContext context, VenueSettings venue) {
+    final signedIn = services.auth.currentUser != null;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -146,28 +153,48 @@ class VenueInfoSheet extends StatelessWidget {
                     color: context.colors.dark,
                   ),
                 ),
-                if (venue.wifiPassword.isNotEmpty)
-                  SelectableText(
-                    context.t.wifiPassword(venue.wifiPassword),
-                    style: TextStyle(color: context.colors.dark),
+                if (!signedIn)
+                  Text(
+                    context.t.wifiSignIn,
+                    style: TextStyle(color: context.colors.muted),
+                  )
+                else
+                  StreamBuilder<String>(
+                    stream: services.settings.watchWifiPassword(),
+                    builder: (context, snapshot) {
+                      final password = snapshot.data ?? '';
+                      if (password.isEmpty) return const SizedBox.shrink();
+                      return buildPassword(context, password);
+                    },
                   ),
               ],
             ),
           ),
-          if (venue.wifiPassword.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.copy),
-              tooltip: context.t.copyPassword,
-              onPressed: () async {
-                await Clipboard.setData(
-                  ClipboardData(text: venue.wifiPassword),
-                );
-                if (!context.mounted) return;
-                showAppMessage(context, context.t.passwordCopied);
-              },
-            ),
         ],
       ),
+    );
+  }
+
+  // Heslo a tlačítko pro zkopírování.
+  Widget buildPassword(BuildContext context, String password) {
+    return Row(
+      children: [
+        Expanded(
+          child: SelectableText(
+            context.t.wifiPassword(password),
+            style: TextStyle(color: context.colors.dark),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.copy),
+          tooltip: context.t.copyPassword,
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: password));
+            if (!context.mounted) return;
+            showAppMessage(context, context.t.passwordCopied);
+          },
+        ),
+      ],
     );
   }
 }

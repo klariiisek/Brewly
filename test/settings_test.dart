@@ -3,6 +3,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brewly/models/venue_settings.dart';
+import 'package:brewly/services/settings_service.dart';
 import 'package:brewly/config/palettes.dart';
 
 import 'helpers.dart';
@@ -105,6 +106,9 @@ void main() {
     await db.collection('settings').doc('venue').set({
       'address': 'Lipová 12, Praha',
       'wifiName': 'Brewly-host',
+    });
+    // Heslo je v soukromém dokumentu (čte jen přihlášený).
+    await db.collection('settings').doc('private').set({
       'wifiPassword': 'kafe1234',
     });
 
@@ -113,8 +117,39 @@ void main() {
     await scrollAndTap(tester, find.text('Informace o podniku'));
 
     expect(find.text('Lipová 12, Praha'), findsOneWidget);
+    expect(find.text('Brewly-host'), findsOneWidget);
     expect(find.text('Heslo: kafe1234'), findsOneWidget);
     expect(find.text('● Teď máme otevřeno'), findsOneWidget);
+  });
+
+  testWidgets('Nepřihlášený vidí název Wi-Fi, ale heslo až po přihlášení',
+      (WidgetTester tester) async {
+    final db = FakeFirebaseFirestore();
+    await db.collection('settings').doc('venue').set({'wifiName': 'Brewly-host'});
+    await db.collection('settings').doc('private').set({
+      'wifiPassword': 'kafe1234',
+    });
+
+    await pumpApp(tester, await buildTestApp(db: db, signedIn: false));
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Informace o podniku'));
+
+    expect(find.text('Brewly-host'), findsOneWidget);
+    expect(find.text('Heslo uvidíte po přihlášení'), findsOneWidget);
+    expect(find.textContaining('kafe1234'), findsNothing);
+  });
+
+  test('Heslo k Wi-Fi se ukládá zvlášť, ne do veřejného nastavení', () async {
+    final db = FakeFirebaseFirestore();
+    final service = SettingsService(db);
+    await service.saveSettings(
+      VenueSettings.defaults.copyWith(wifiName: 'Brewly-host'),
+      wifiPassword: 'kafe1234',
+    );
+    final venue = (await db.collection('settings').doc('venue').get()).data()!;
+    expect(venue['wifiName'], 'Brewly-host');
+    expect(venue.containsKey('wifiPassword'), isFalse);
+    expect(await service.watchWifiPassword().first, 'kafe1234');
   });
 
   test('Uložení nastavení nesmaže otevřeno ani informace', () {

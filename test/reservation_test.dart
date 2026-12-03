@@ -483,6 +483,32 @@ void main() {
     expect((settings.data()!['openingDays'] as List).last, '');
   });
 
+  testWidgets('Staré heslo k Wi-Fi se při uložení přesune do soukromého '
+      'nastavení', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final db = FakeFirebaseFirestore();
+    await db.collection('users').doc(testUser.uid).set({'role': 'admin'});
+    // Data ze starší verze: heslo ve veřejném dokumentu.
+    await db.collection('settings').doc('venue').set({
+      'name': 'Brewly',
+      'wifiName': 'Brewly-host',
+      'wifiPassword': 'kafe1234',
+    });
+    await pumpApp(tester, await buildTestApp(db: db));
+
+    await scrollAndTap(tester, find.text('Podnik'));
+    // Heslo se načte ze starého místa – aplikace ho bere jako neuloženou
+    // změnu, kterou je potřeba uložit na nové místo.
+    await goBack(tester);
+    expect(find.text('Máte neuložené změny'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Uložit'));
+    await tester.pumpAndSettle();
+    final venue = (await db.collection('settings').doc('venue').get()).data()!;
+    expect(venue.containsKey('wifiPassword'), isFalse);
+    final private = await db.collection('settings').doc('private').get();
+    expect(private.data()!['wifiPassword'], 'kafe1234');
+  });
+
   testWidgets('Kopírování časů: zavřené dny zůstanou zavřené', (
     WidgetTester tester,
   ) async {

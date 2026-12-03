@@ -46,10 +46,38 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
   // Otevírací doba po dnech (0 = pondělí; null = ten den zavřeno).
   late List<DayHours?> openingDays;
 
+  // Heslo k Wi-Fi je v samostatném dokumentu – načte se zvlášť.
+  // Dokud se nenačte, neukládáme ho (aby se omylem nesmazalo).
+  bool isPasswordLoaded = false;
+  String savedWifiPassword = '';
+
   @override
   void initState() {
     super.initState();
     categoriesStream = widget.services.products.categories.watchCategories();
+    loadWifiPassword();
+  }
+
+  Future<void> loadWifiPassword() async {
+    final settings = widget.services.settings;
+    try {
+      final password = await settings.loadWifiPassword();
+      if (!mounted) return;
+      // Jednorázový převod: heslo ze starého (veřejného) místa se ukáže
+      // v poli a při uložení se přesune do soukromého dokumentu.
+      final oldPassword = VenueScope.of(context).oldWifiPassword;
+      setState(() {
+        isPasswordLoaded = true;
+        savedWifiPassword = password;
+        if (wifiPasswordController.text.isEmpty) {
+          wifiPasswordController.text =
+              password.isNotEmpty ? password : oldPassword;
+        }
+      });
+    } catch (error) {
+      // Heslo se nenačetlo – pole zůstane prázdné a neuloží se
+      // (isPasswordLoaded zůstane false), aby se heslo nesmazalo.
+    }
   }
 
   bool isLoaded = false;
@@ -68,7 +96,6 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
     announcementController.text = settings.announcement;
     addressController.text = settings.address;
     wifiNameController.text = settings.wifiName;
-    wifiPasswordController.text = settings.wifiPassword;
     colorKey = settings.colorKey;
     type = settings.type;
     loyaltyEnabled = settings.loyaltyEnabled;
@@ -100,7 +127,6 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
       announcement: announcementController.text.trim(),
       address: addressController.text.trim(),
       wifiName: wifiNameController.text.trim(),
-      wifiPassword: wifiPasswordController.text.trim(),
       loyaltyEnabled: loyaltyEnabled,
       loyaltyCategoryId: loyaltyCategoryId,
       loyaltyGoal: loyaltyGoal,
@@ -111,7 +137,8 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
   // Liší se vyplněné nastavení od uloženého? (Porovnáme je jako text.)
   bool get hasChanges =>
       jsonEncode(editedSettings().toMap()) !=
-      jsonEncode(VenueScope.of(context).toMap());
+          jsonEncode(VenueScope.of(context).toMap()) ||
+      wifiPasswordController.text.trim() != savedWifiPassword;
 
   // Uloží nastavení. Vrátí true, když se to povedlo.
   Future<bool> save() async {
@@ -124,7 +151,14 @@ class _VenueSettingsScreenState extends State<VenueSettingsScreen> {
     final settings = editedSettings();
     setState(() => isSaving = true);
     try {
-      await widget.services.settings.saveSettings(settings);
+      final password = wifiPasswordController.text.trim();
+      await widget.services.settings.saveSettings(
+        settings,
+        // Nenačtené heslo neukládáme – jen když ho admin sám vyplnil.
+        wifiPassword:
+            isPasswordLoaded || password.isNotEmpty ? password : null,
+      );
+      savedWifiPassword = password;
       if (!mounted) return false;
       showAppMessage(context, 'Nastavení uloženo');
       return true;

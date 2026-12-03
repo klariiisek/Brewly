@@ -632,6 +632,12 @@ abstract class AppLocalizations {
   /// **'Heslo zkopírováno'**
   String get passwordCopied;
 
+  /// No description provided for @wifiSignIn.
+  ///
+  /// In cs, this message translates to:
+  /// **'Heslo uvidíte po přihlášení'**
+  String get wifiSignIn;
+
   /// No description provided for @googleSignedIn.
   ///
   /// In cs, this message translates to:

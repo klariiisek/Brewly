@@ -169,7 +169,7 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           MenuScreen(
             cart: cart,
-            productService: widget.services.products,
+            services: widget.services,
             onCartChanged: refresh,
             onOpenCart: () => goToTab(1),
             favorites: favorites,

@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextButton.icon(
               icon: const Icon(Icons.info_outline, size: 18),
               label: Text(context.t.venueInfo),
-              onPressed: () => showVenueInfo(context),
+              onPressed: () => showVenueInfo(context, widget.services),
             ),
           ),
         // Když má podnik vlastní název, připomeneme, na čem aplikace běží.

@@ -124,6 +124,42 @@ describe('Nastavení podniku', () => {
     await assertFails(updateDoc(doc(db, 'settings', 'venue'), { openingDays: ['08:00-20:00'] }));
     await assertFails(updateDoc(doc(db, 'settings', 'venue'), { name: '' }));
   });
+
+  it('veřejné nastavení přečte i nepřihlášený', async () => {
+    await assertSucceeds(getDoc(doc(dbAs(env, null), 'settings', 'venue')));
+  });
+
+  it('heslo k Wi-Fi do veřejného nastavení uložit NEjde', async () => {
+    await assertFails(updateDoc(doc(dbAs(env, 'admin'), 'settings', 'venue'), { wifiPassword: 'kafe1234' }));
+  });
+
+  describe('heslo k Wi-Fi (settings/private)', () => {
+    beforeEach(async () => {
+      await assertSucceeds(setDoc(doc(dbAs(env, 'admin'), 'settings', 'private'), { wifiPassword: 'kafe1234' }));
+    });
+
+    it('nepřihlášený heslo NEpřečte', async () => {
+      await assertFails(getDoc(doc(dbAs(env, null), 'settings', 'private')));
+    });
+
+    it('přihlášený zákazník heslo přečte, obsluha i admin taky', async () => {
+      for (const uid of ['klara', 'obsluha', 'admin']) {
+        await assertSucceeds(getDoc(doc(dbAs(env, uid), 'settings', 'private')));
+      }
+    });
+
+    it('heslo mění jen admin, zákazník ani obsluha NE', async () => {
+      await assertFails(setDoc(doc(dbAs(env, 'klara'), 'settings', 'private'), { wifiPassword: 'x' }));
+      await assertFails(setDoc(doc(dbAs(env, 'obsluha'), 'settings', 'private'), { wifiPassword: 'x' }));
+      await assertSucceeds(setDoc(doc(dbAs(env, 'admin'), 'settings', 'private'), { wifiPassword: 'nove-heslo' }));
+    });
+
+    it('admin NEuloží jiná pole ani příliš dlouhé heslo', async () => {
+      const db = dbAs(env, 'admin');
+      await assertFails(setDoc(doc(db, 'settings', 'private'), { wifiPassword: 'x', poznamka: 'y' }));
+      await assertFails(setDoc(doc(db, 'settings', 'private'), { wifiPassword: 'x'.repeat(51) }));
+    });
+  });
 });
 
 describe('Stoly a QR kódy', () => {
