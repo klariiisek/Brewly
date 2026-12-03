@@ -87,7 +87,7 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> placeOrder() async {
     // Pojistka: když má podnik zavřeno, objednat nejde.
-    if (!VenueScope.of(context).isOpen) {
+    if (!VenueScope.of(context).isOpenNow) {
       showAppMessage(context, context.t.closedCannotOrder);
       return;
     }
@@ -342,8 +342,8 @@ class _CartScreenState extends State<CartScreen> {
 
   // Bílý panel dole: výběr stolu, celková cena a tlačítko Objednat.
   Widget buildOrderPanel() {
-    // Otevřeno / zavřeno podle nastavení podniku (přepíná obsluha).
-    final isOpen = VenueScope.of(context).isOpen;
+    // Otevřeno / zavřeno: přepínač obsluhy + otevírací doba.
+    final isOpen = VenueScope.of(context).isOpenNow;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),

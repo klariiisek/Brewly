@@ -256,26 +256,51 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   // Otevřeno / zavřeno (smí přepnout obsluha i admin).
   Widget buildOpenSwitch() {
     final colors = context.colors;
-    final isOpen = VenueScope.of(context).isOpen;
-    final color =
-        isOpen ? AppColors.success : Theme.of(context).colorScheme.error;
+    final venue = VenueScope.of(context);
+    final isOpen = venue.isOpen;
+    // Přepínač je zapnutý, ale podle otevírací doby je zavřeno
+    // (např. obsluha ho večer zapomněla vypnout) – zákazníci vidí Zavřeno.
+    final outsideHours = isOpen && !venue.isOpenNow;
+    final color = isOpen && !outsideHours
+        ? AppColors.success
+        : Theme.of(context).colorScheme.error;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.large),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.circle, size: 12, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              isOpen ? 'Otevřeno' : 'Zavřeno – nejde objednávat',
-              style: TextStyle(fontWeight: FontWeight.w600, color: colors.dark),
-            ),
+          Row(
+            children: [
+              Icon(Icons.circle, size: 12, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isOpen ? 'Otevřeno' : 'Zavřeno – nejde objednávat',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colors.dark,
+                  ),
+                ),
+              ),
+              Switch(value: isOpen, onChanged: setOpen),
+            ],
           ),
-          Switch(value: isOpen, onChanged: setOpen),
+          if (outsideHours)
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 10),
+              child: Text(
+                'Podle otevírací doby je teď zavřeno – zákazníci nemůžou '
+                'objednávat. Přepínač můžete vypnout.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ),
         ],
       ),
     );

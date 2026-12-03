@@ -19,7 +19,8 @@ void main() {
       (WidgetTester tester) async {
     // Připraví databázi s jednou objednávkou ke stolu 5.
     final db = FakeFirebaseFirestore();
-    await createTestOrder(OrderService(db), table: 5);
+    // Objednávka jiného zákazníka – obsluha sama neobjednává.
+    await createTestOrder(OrderService(db), table: 5, userId: 'zakaznik');
     // Testovací uživatelka má v profilu roli obsluha.
     await db.collection('users').doc(testUser.uid).set({'role': 'obsluha'});
 
@@ -87,6 +88,19 @@ void main() {
     expect(parseShortTableCode('4-K7P'), isNull); // krátký kód
     expect(tableLink(4, 'K7P2X9'),
         'https://brewly-9e944.web.app/?stul=4&kod=K7P2X9');
+  });
+
+  test('Skener: z QR kódu se přečte stůl, cizí kód se odmítne', () {
+    final fromLink = parseTableQr(tableLink(4, 'K7P2X9'));
+    expect(fromLink?.number, 4);
+    expect(fromLink?.code, 'K7P2X9');
+    expect(parseTableQr('https://brewly-9e944.web.app/?stul=4&kod=k7p2x9')
+        ?.code, 'K7P2X9');
+    expect(parseTableQr('4-K7P2X9')?.number, 4); // krátký kód
+    expect(parseTableQr('https://example.com/menu'), isNull);
+    expect(parseTableQr('https://brewly-9e944.web.app/?stul=11&kod=K7P2X9'),
+        isNull); // stůl 11 neexistuje
+    expect(parseTableQr('Dobrý den'), isNull);
   });
 
   testWidgets('Obsluha QR kódy jen vidí, vygenerovat je nemůže',

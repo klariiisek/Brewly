@@ -21,7 +21,8 @@ import '../l10n/language.dart';
 // Aplikace zákazníka vede sama:
 // - z menu se plovoucí lištou dostane rovnou do košíku,
 // - po objednání se mu hned otevře sledování objednávky,
-// - když je objednávka připravená, ukáže se upozornění, ať je kdekoli.
+// - když je objednávka připravená, ukáže se upozornění, ať je kdekoli
+//   (to hlídá OrderReadyWatcher nad celou aplikací).
 class MainScreen extends StatefulWidget {
   final Cart cart;
   final AppServices services;
@@ -36,13 +37,10 @@ class _MainScreenState extends State<MainScreen> {
   // Která záložka je vybraná: 0 = Menu, 1 = Košík, 2 = Objednávky, 3 = Profil.
   int selectedIndex = 0;
 
-  // Hlídání objednávek přihlášeného zákazníka kvůli upozornění „připraveno“.
+  // Hlídání objednávek přihlášeného zákazníka (kvůli razítkové kartě).
   StreamSubscription<User?>? userSubscription;
   StreamSubscription<List<Order>>? ordersSubscription;
   String? watchedUserId;
-
-  // Poslední známý stav každé objednávky (podle ID).
-  Map<String, OrderStatus>? lastStatuses;
 
   // Objednávky přihlášeného zákazníka – z nich se počítají razítka
   // na razítkové kartě (košík a profil).
@@ -79,7 +77,6 @@ class _MainScreenState extends State<MainScreen> {
     watchedUserId = user?.uid;
     ordersSubscription?.cancel();
     profileSubscription?.cancel();
-    lastStatuses = null;
     if (mounted) {
       setState(() {
         myOrders = [];
@@ -104,53 +101,9 @@ class _MainScreenState extends State<MainScreen> {
 
     ordersSubscription = widget.services.orders
         .watchMyOrders(user.uid)
-        .listen(checkForReadyOrders, onError: (Object error) {});
-  }
-
-  // Porovná nové stavy s předchozími. Když se objednávka právě teď
-  // změnila na „Připravena“, ukáže upozornění.
-  void checkForReadyOrders(List<Order> orders) {
-    if (mounted) setState(() => myOrders = orders);
-    final previous = lastStatuses;
-    lastStatuses = {for (final order in orders) order.id: order.status};
-    // Při prvním načtení jen zapamatujeme stavy – staré objednávky,
-    // které už připravené byly, neoznamujeme.
-    if (previous == null || !mounted) return;
-
-    for (final order in orders) {
-      final wasReady = previous[order.id] == OrderStatus.pripravena;
-      if (order.status == OrderStatus.pripravena && !wasReady) {
-        showReadyBanner(order);
-      }
-    }
-  }
-
-  // Výrazné upozornění nahoře, které zůstane, dokud ho zákazník nezavře.
-  void showReadyBanner(Order order) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentMaterialBanner();
-    messenger.showMaterialBanner(
-      MaterialBanner(
-        leading: const Text('🎉', style: TextStyle(fontSize: 28)),
-        content: Text(
-          context.t.orderReady(order.number),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              messenger.hideCurrentMaterialBanner();
-              openOrder(order.id);
-            },
-            child: Text(context.t.show),
-          ),
-          TextButton(
-            onPressed: messenger.hideCurrentMaterialBanner,
-            child: Text(context.t.ok),
-          ),
-        ],
-      ),
-    );
+        .listen((orders) {
+          if (mounted) setState(() => myOrders = orders);
+        }, onError: (Object error) {});
   }
 
   // Srdíčko u produktu: přidá / odebere oblíbený produkt.

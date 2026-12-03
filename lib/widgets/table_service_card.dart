@@ -89,7 +89,7 @@ class _TableServiceCardState extends State<TableServiceCard> {
     final table = widget.cart.tableNumber;
     // Když má podnik zavřeno, obsluhu přivolat nejde (zaplatit ano –
     // hosté, kteří ještě sedí, musí mít jak zaplatit).
-    final isOpen = VenueScope.of(context).isOpen;
+    final isOpen = VenueScope.of(context).isOpenNow;
 
     return Card(
       child: Padding(

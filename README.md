@@ -1,6 +1,6 @@
 # ☕ Brewly
 
-**Brewly** je webová aplikace pro objednávání přímo ke stolu. Zákazník ji otevře v mobilu přes QR kód na stole, bez instalace, a objedná si sám. Je to můj maturitní projekt ve **Flutteru** s databází **Firebase**.
+**Brewly** je webová aplikace pro objednávání přímo ke stolu. Zákazník ji otevře v mobilu přes QR kód na stole, bez instalace, a objedná si sám. Ze stejného kódu vzniká i aplikace pro Android. Je to můj maturitní projekt ve **Flutteru** s databází **Firebase**.
 
 Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admin) si v aplikaci sám spravuje menu, vzhled i provoz. Aplikace je navržená pro kavárnu, ale díky nastavení ji může používat i bar, cukrárna, pivnice nebo restaurace.
 
@@ -9,11 +9,11 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 | V kostce | |
 |---|---|
 | **Pro koho** | zákazník (host), obsluha, admin (vedoucí podniku) |
-| **Kde běží** | v prohlížeči, na počítači i v mobilu |
+| **Kde běží** | v prohlížeči (počítač i mobil) a jako aplikace pro Android |
 | **Technologie** | Flutter / Dart, Firebase (Authentication, Firestore, Hosting) |
 | **Zabezpečení** | bezpečnostní pravidla databáze na serveru |
 | **Jazyky** | zákaznická část česky a anglicky |
-| **Testy** | 105 testů aplikace + 75 testů bezpečnostních pravidel |
+| **Testy** | 110 testů aplikace + 75 testů bezpečnostních pravidel |
 
 ---
 
@@ -79,6 +79,9 @@ Aplikace rozlišuje čtyři typy uživatelů. Co kdo smí, nehlídá jen aplikac
 - **Historie objednávek** s detailem.
 
 **Navíc**
+- **Upozornění „Vaše objednávka je připravená!“**: okno uprostřed obrazovky, ať je zákazník v aplikaci kdekoli (v telefonu navíc zavibruje).
+- **Skener QR kódu** v aplikaci pro Android: tlačítko **Naskenovat QR kód** otevře fotoaparát a nastaví stůl. Na webu QR kód dál otevírá odkaz.
+- **Otevřeno / Zavřeno**: zákazník vidí Otevřeno a může objednat jen tehdy, když má obsluha zapnutý přepínač **a zároveň** je podle otevírací doby otevřeno. Zapomenutý přepínač tak večer nebo v zavřený den nic nepokazí.
 - **Rezervace stolu** z úvodní obrazovky: den, čas, počet osob a poznámka. Nabízí se jen dny a časy, které podnik nastavil. Rezervaci potvrzuje obsluha, zákazník ji může zrušit a najednou smí mít nejvýš 3 nadcházející.
 - **Razítková karta** (např. každá 10. káva zdarma): za každý kus z vybrané kategorie jedno razítko. S plnou kartou se v košíku objeví **Uplatnit odměnu**.
 - **Oblíbené produkty**: srdíčko u produktu a štítek „Oblíbené“ v menu.
@@ -92,7 +95,7 @@ Aplikace rozlišuje čtyři typy uživatelů. Co kdo smí, nehlídá jen aplikac
 - **světlý / tmavý vzhled**, nebo podle systému. Volba se uloží k účtu.
 
 ### 👩‍🍳 Obsluha
-- **úvodní obrazovka s barevnými dlaždicemi** (Objednávky, Rezervace, Docházka, Stoly), přepínačem **Otevřeno / Zavřeno** a živými čísly,
+- **úvodní obrazovka s barevnými dlaždicemi** (Objednávky, Rezervace, Docházka, Stoly), přepínačem **Otevřeno / Zavřeno** a živými čísly. Když je přepínač zapnutý mimo otevírací dobu, obsluha uvidí červené upozornění,
 - **červená čísla na dlaždicích** ukazují, co čeká na vyřízení (nové objednávky a požadavky, nepotvrzené rezervace),
 - **objednávky** v záložkách Požadavky, Aktivní a Dokončené, posun do dalšího stavu jedním tlačítkem. Zvolené možnosti (např. „Mléko: Ovesné“) jsou u položky zvýrazněné,
 - **rezervace**: nahoře čekající žádosti, pod nimi potvrzené po dnech. Při potvrzení jde rovnou přidělit stůl. U stolu, který má v tu dobu jiná rezervace (počítá se, že hosté sedí 2 hodiny), se aplikace zeptá, jestli ho opravdu přidělit – hosté mohli odejít dřív, rozhoduje obsluha.
@@ -155,6 +158,10 @@ Klepnutím na název skupiny se snímky rozbalí.
 **Tmavý režim.** Každý si v profilu (obsluha a admin tlačítkem s měsícem na úvodu) vybere světlý nebo tmavý vzhled, případně „Systém“ podle nastavení zařízení. Tmavé varianty všech palet aplikace dopočítá sama.
 
 ![Tmavý režim](docs/screenshots/tmavy-rezim.png)
+
+**Hotová objednávka v aplikaci pro Android.** Když obsluha označí objednávku jako připravenou, zákazníkovi vyskočí okno, ať je v aplikaci kdekoli, a telefon zavibruje. Tlačítko Zobrazit otevře sledování objednávky.
+
+![Upozornění na připravenou objednávku v telefonu s Androidem](docs/screenshots/android-pripraveno.png)
 
 </details>
 
@@ -238,7 +245,7 @@ Klepnutím na název skupiny se snímky rozbalí.
 
 | Technologie | K čemu ji používám |
 |---|---|
-| **Flutter / Dart** | celá aplikace (webová aplikace, funguje v prohlížeči na počítači i v mobilu) |
+| **Flutter / Dart** | celá aplikace: webová (v prohlížeči na počítači i v mobilu) a ze stejného kódu i aplikace pro Android |
 | `flutter_localizations`, `intl` | překlad zákaznické části (čeština, angličtina) včetně českých tvarů podle čísla (1 položka, 2 položky, 5 položek) |
 | **Firebase Authentication** | registrace a přihlášení (e-mail + heslo, Google) |
 | **Cloud Firestore** | databáze s živými aktualizacemi |
@@ -607,6 +614,7 @@ Bezpečnostní pravidla neumí projít víc dokumentů najednou ani sečíst sez
 | **Obsazený stůl u rezervace** | aplikace upozorní a zeptá se, když obsluha vybere stůl, který má v tu dobu jiná rezervace | Rezervace potvrzuje vždy obsluha a ví, jestli hosté už odešli. |
 | **Rezervace jen v otevírací době a limit 3 rezervací** | aplikace nabízí jen dny a časy, kdy je otevřeno, a hlídá limit | Každá rezervace stejně čeká na potvrzení obsluhou. |
 | **Smazání jen prázdné kategorie** | aplikace | Smí to jen admin. |
+| **Objednávky jen v otevírací době** | pravidla hlídají jen přepínač Otevřeno. Otevírací dobu hlídá aplikace a obsluha vidí upozornění, když přepínač zapomněla vypnout. | Pravidla počítají čas v UTC a o českém čase (a letním čase) nic nevědí. |
 
 ---
 
@@ -658,7 +666,7 @@ firebase deploy --only hosting
 flutter test
 ```
 
-Projekt má **105 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
+Projekt má **110 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
 
 Testují například:
 - objednávku od menu přes košík až po stav u obsluhy,
@@ -745,8 +753,7 @@ Platby by otevřely i **objednávku předem s vyzvednutím** (kafe s sebou bez f
 
 ## 🗺️ Plánované funkce
 
-- 📱 **Aplikace pro Android**: stejný kód sestavený jako aplikace do telefonu.
-- 📷 **Skener QR kódů přímo v aplikaci**: tlačítko „Naskenovat stůl“.
+- 🔑 **Přihlášení přes Google v aplikaci pro Android** (na webu už funguje).
 - 💳 **Online platby** (viz [Návrh zpoplatnění](#-návrh-zpoplatnění)).
 
 ---

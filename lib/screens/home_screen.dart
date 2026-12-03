@@ -255,7 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Štítek Otevřeno / Zavřeno a vedle dnešní otevírací doba.
   Widget buildStatusRow(VenueSettings venue) {
-    final color = venue.isOpen
+    final color = venue.isOpenNow
         ? AppColors.success
         : Theme.of(context).colorScheme.error;
 
@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(Icons.circle, size: 8, color: color),
               const SizedBox(width: 6),
               Text(
-                venue.isOpen ? context.t.open : context.t.closed,
+                venue.isOpenNow ? context.t.open : context.t.closed,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

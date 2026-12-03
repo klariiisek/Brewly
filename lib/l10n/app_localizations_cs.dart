@@ -272,6 +272,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get confirmTable => 'Potvrdit stůl';
 
   @override
+  String get scanTableQr => 'Naskenovat QR kód';
+
+  @override
+  String get orTypeCode => 'nebo opište kód';
+
+  @override
+  String get scanTitle => 'Naskenujte QR kód na stole';
+
+  @override
+  String get scanNotTable => 'Tohle není QR kód stolu';
+
+  @override
+  String get cameraError =>
+      'Fotoaparát se nepodařilo spustit. Povolte ho v nastavení telefonu, nebo kód opište.';
+
+  @override
   String get nowOpen => '● Teď máme otevřeno';
 
   @override

@@ -24,6 +24,28 @@ String shortTableCode(int tableNumber, String code) => '$tableNumber-$code';
   return (number: number, code: code);
 }
 
+// Stůl z adresy v QR kódu (…/?stul=4&kod=K7P2X9). Stejnou adresu načítá
+// main() při otevření webu, skener v aplikaci ji čte z fotoaparátu.
+// Vrátí null, když adresa stůl neobsahuje nebo nedává smysl.
+({int number, String code})? tableFromUri(Uri uri) {
+  final number = int.tryParse(uri.queryParameters['stul'] ?? '');
+  final code = uri.queryParameters['kod']?.toUpperCase();
+  if (number == null || code == null) return null;
+  if (number < 1 || number > AppConfig.tableCount) return null;
+  if (code.length != AppConfig.tableCodeLength) return null;
+  return (number: number, code: code);
+}
+
+// Text naskenovaný z QR kódu: buď adresa stolu, nebo krátký kód „4-K7P2X9“.
+({int number, String code})? parseTableQr(String text) {
+  final uri = Uri.tryParse(text.trim());
+  if (uri != null) {
+    final table = tableFromUri(uri);
+    if (table != null) return table;
+  }
+  return parseShortTableCode(text);
+}
+
 // Služba pro tajné kódy stolů (kolekce "tables", dokumenty "1" až "10" –
 // počet stolů je v konfiguraci AppConfig.tableCount).
 // Kódy může číst a měnit jen obsluha (hlídají to bezpečnostní pravidla).

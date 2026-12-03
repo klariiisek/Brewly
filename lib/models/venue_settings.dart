@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import 'opening_hours.dart';
 
+// Aktuální čas pro „Je teď otevřeno?“. Normálně DateTime.now,
+// testy ho nastaví na pevný čas, aby nezáleželo na tom, kdy běží.
+DateTime Function() venueClock = DateTime.now;
+
 // Typ podniku – podle něj se mění ikona a emoji v aplikaci.
 enum VenueType {
   kavarna('Kavárna', Icons.coffee, '☕'),
@@ -81,6 +85,21 @@ class VenueSettings {
 
   // Otevírací doba v konkrétní den (null = zavřeno).
   DayHours? openingHoursOn(DateTime day) => openingDays[day.weekday - 1];
+
+  // Je v daný okamžik podle otevírací doby otevřeno?
+  bool isWithinOpeningHours(DateTime time) {
+    final hours = openingHoursOn(time);
+    if (hours == null) return false;
+    final minutes = time.hour * 60 + time.minute;
+    return minutes >= hours.from && minutes < hours.to;
+  }
+
+  // Má podnik právě teď otevřeno pro zákazníky? Musí platit OBOJÍ:
+  // obsluha má zapnuto „Otevřeno“ a zároveň je otevírací doba.
+  // (Když obsluha zapomene večer vypnout přepínač, zákazník stejně
+  // uvidí „Zavřeno“.) Pravidla databáze hlídají jen přepínač –
+  // čas v pravidlech je v UTC a o českém čase nic neví.
+  bool get isOpenNow => isOpen && isWithinOpeningHours(venueClock());
 
   // Kdy jde v daný den rezervovat: od otevření do hodiny před zavřením
   // (null = ten den rezervace nejdou).

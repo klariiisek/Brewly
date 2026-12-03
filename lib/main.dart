@@ -23,6 +23,7 @@ import 'services/table_service.dart';
 import 'services/user_service.dart';
 import 'models/venue_settings.dart';
 import 'theme/app_theme.dart';
+import 'widgets/order_ready_watcher.dart';
 import 'config/palettes.dart';
 
 // Hlídá návrat do aplikace (viz main). Musí žít po celou dobu běhu aplikace.
@@ -73,12 +74,8 @@ Future<void> main() async {
 
   // Když zákazník otevřel aplikaci z QR kódu na stole (…/?stul=4&kod=K7P2X9),
   // rovnou si zapamatujeme jeho stůl.
-  final params = Uri.base.queryParameters;
-  final tableNumber = int.tryParse(params['stul'] ?? '');
-  final tableCode = params['kod'];
-  if (tableNumber != null && tableCode != null) {
-    cart.setTable(tableNumber, tableCode.toUpperCase());
-  }
+  final table = tableFromUri(Uri.base);
+  if (table != null) cart.setTable(table.number, table.code);
 
   // Jazyk, který si zákazník na tomto zařízení vybral minule.
   await loadSavedLanguage();
@@ -102,6 +99,9 @@ class _MyAppState extends State<MyApp> {
   // Přišel zákazník z QR kódu na stole? Pak úvodní obrazovku přeskočíme
   // a otevřeme rovnou menu – o jedno klepnutí méně.
   late final bool startInMenu = widget.cart.hasTable;
+
+  // Hlavní navigace aplikace – přes ni se otevře upozornění odkudkoli.
+  final navigatorKey = GlobalKey<NavigatorState>();
 
   // Světlý / tmavý vzhled podle volby přihlášeného uživatele
   // (nepřihlášený = podle zařízení).
@@ -191,6 +191,13 @@ class _MyAppState extends State<MyApp> {
                 darkColors(paletteFor(settings.colorKey).colors),
               ),
               themeMode: themeMode,
+              // Upozornění „objednávka je připravená“ kdekoli v aplikaci.
+              navigatorKey: navigatorKey,
+              builder: (context, child) => OrderReadyWatcher(
+                services: widget.services,
+                navigatorKey: navigatorKey,
+                child: child!,
+              ),
               home: startInMenu
                   ? MainScreen(cart: widget.cart, services: widget.services)
                   : HomeScreen(cart: widget.cart, services: widget.services),

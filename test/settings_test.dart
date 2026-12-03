@@ -48,6 +48,57 @@ void main() {
     expect(orderButton.onPressed, isNull);
   });
 
+  test('Otevřeno platí jen s přepínačem a zároveň v otevírací době', () {
+    final venue = VenueSettings.defaults; // 8–20 každý den
+    expect(venue.isWithinOpeningHours(DateTime(2026, 11, 18, 10)), isTrue);
+    expect(venue.isWithinOpeningHours(DateTime(2026, 11, 18, 7, 59)), isFalse);
+    expect(venue.isWithinOpeningHours(DateTime(2026, 11, 18, 20)), isFalse);
+    final closedSunday = venue.copyWith(
+      openingDays: [...venue.openingDays.take(6), null],
+    );
+    // Neděle 22. 11. 2026 v 10:00 – přepínač zapnutý, ale je zavřeno.
+    venueClock = () => DateTime(2026, 11, 22, 10);
+    expect(closedSunday.isOpen, isTrue);
+    expect(closedSunday.isOpenNow, isFalse);
+    expect(venue.isOpenNow, isTrue);
+    expect(venue.copyWith(isOpen: false).isOpenNow, isFalse);
+  });
+
+  testWidgets('Zapomenuté Otevřeno v neděli: zákazník vidí Zavřeno',
+      (WidgetTester tester) async {
+    final db = FakeFirebaseFirestore();
+    final closedSunday = [...List.filled(6, '08:00-20:00'), ''];
+    await db.collection('settings').doc('venue').set({
+      'isOpen': true,
+      'openingDays': closedSunday,
+    });
+
+    final app = await buildTestApp(db: db);
+    venueClock = () => DateTime(2026, 11, 22, 10); // neděle
+    await pumpApp(tester, app);
+    await tester.tap(find.text('Prohlédnout menu'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Teď máme zavřeno'), findsOneWidget);
+  });
+
+  testWidgets('Zapomenuté Otevřeno v neděli: obsluha vidí upozornění',
+      (WidgetTester tester) async {
+    final db = FakeFirebaseFirestore();
+    await db.collection('settings').doc('venue').set({
+      'isOpen': true,
+      'openingDays': [...List.filled(6, '08:00-20:00'), ''],
+    });
+    await db.collection('users').doc(testUser.uid).set({'role': 'obsluha'});
+
+    final app = await buildTestApp(db: db);
+    venueClock = () => DateTime(2026, 11, 22, 10); // neděle
+    await pumpApp(tester, app);
+    await tester.pumpAndSettle();
+    expect(find.text('Otevřeno'), findsOneWidget);
+    expect(find.textContaining('Podle otevírací doby je teď zavřeno'),
+        findsOneWidget);
+  });
+
   testWidgets('Zákazník uvidí informace o podniku a heslo k Wi-Fi',
       (WidgetTester tester) async {
     final db = FakeFirebaseFirestore();

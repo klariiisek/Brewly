@@ -270,6 +270,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmTable => 'Confirm table';
 
   @override
+  String get scanTableQr => 'Scan QR code';
+
+  @override
+  String get orTypeCode => 'or type in the code';
+
+  @override
+  String get scanTitle => 'Scan the QR code on your table';
+
+  @override
+  String get scanNotTable => 'This isn\'t a table QR code';
+
+  @override
+  String get cameraError =>
+      'Couldn\'t start the camera. Allow it in your phone settings, or type in the code.';
+
+  @override
   String get nowOpen => '● We\'re open now';
 
   @override

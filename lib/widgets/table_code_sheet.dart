@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../models/cart.dart';
+import '../screens/scan_table_screen.dart';
 import '../services/table_service.dart';
 import '../theme/app_theme.dart';
 import '../l10n/language.dart';
@@ -43,6 +45,16 @@ class _TableCodeSheetState extends State<_TableCodeSheet> {
     Navigator.pop(context, parseShortTableCode(codeController.text));
   }
 
+  // Otevře skener; naskenovaný stůl rovnou potvrdí.
+  Future<void> scan() async {
+    final table = await Navigator.push<({int number, String code})>(
+      context,
+      MaterialPageRoute(builder: (context) => const ScanTableScreen()),
+    );
+    if (table == null || !mounted) return;
+    Navigator.pop(context, table);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -73,9 +85,30 @@ class _TableCodeSheetState extends State<_TableCodeSheet> {
                   style: TextStyle(color: context.colors.muted),
                 ),
                 const SizedBox(height: 16),
+                // Skener jen v aplikaci v telefonu – na webu zákazník
+                // QR kód naskenuje fotoaparátem a otevře se odkaz.
+                if (!kIsWeb) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: Text(context.t.scanTableQr),
+                      onPressed: scan,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      context.t.orTypeCode,
+                      style: TextStyle(color: context.colors.muted),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 TextFormField(
                   controller: codeController,
-                  autofocus: true,
+                  // V aplikaci je hlavní skener – klávesnice by ho zakryla.
+                  autofocus: kIsWeb,
                   textCapitalization: TextCapitalization.characters,
                   decoration: InputDecoration(
                     labelText: context.t.tableCodeLabel,

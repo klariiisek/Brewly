@@ -238,4 +238,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Hotovo!'), findsOneWidget);
   });
+
+  testWidgets('Upozornění na hotovou objednávku se ukáže i na úvodu',
+      (WidgetTester tester) async {
+    final db = FakeFirebaseFirestore();
+    final orderId = await createTestOrder(OrderService(db));
+    await db.collection('orders').doc(orderId).update({'status': 'pripravujeSe'});
+
+    // Zákaznice zůstane na úvodní obrazovce (do menu nejde).
+    await pumpApp(tester, await buildTestApp(db: db));
+    await db.collection('orders').doc(orderId).update({'status': 'pripravena'});
+    await tester.pumpAndSettle();
+    expect(find.text('Vaše objednávka č. 1 je připravená!'), findsOneWidget);
+
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vaše objednávka č. 1 je připravená!'), findsNothing);
+  });
 }

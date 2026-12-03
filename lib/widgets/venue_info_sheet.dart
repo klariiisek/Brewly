@@ -46,12 +46,12 @@ class VenueInfoSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            // Otevřeno / zavřeno podle přepínače obsluhy.
+            // Otevřeno / zavřeno: přepínač obsluhy + otevírací doba.
             Text(
-              venue.isOpen ? context.t.nowOpen : context.t.nowClosed,
+              venue.isOpenNow ? context.t.nowOpen : context.t.nowClosed,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: venue.isOpen
+                color: venue.isOpenNow
                     ? AppColors.success
                     : Theme.of(context).colorScheme.error,
               ),

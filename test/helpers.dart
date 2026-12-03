@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:brewly/data/menu_data.dart';
 import 'package:brewly/models/cart.dart';
 import 'package:brewly/models/cart_item.dart';
+import 'package:brewly/models/venue_settings.dart';
 import 'package:brewly/services/app_services.dart';
 import 'package:brewly/services/attendance_service.dart';
 import 'package:brewly/services/auth_service.dart';
@@ -38,6 +39,9 @@ Future<Widget> buildTestApp({
   // Testy hledají české texty – aplikaci přepneme do češtiny
   // (testovací „telefon“ je jinak anglický).
   appLanguage.value = const Locale('cs');
+  // Pevný čas pro „Je teď otevřeno?“: středa 10:00 (výchozí otevírací
+  // doba je 8–20), aby testy nezáležely na tom, kdy běží.
+  venueClock = () => DateTime(2026, 11, 18, 10);
   // Falešné úložiště nastavení (místo paměti telefonu / prohlížeče).
   SharedPreferences.setMockInitialValues({});
   final database = db ?? FakeFirebaseFirestore();
@@ -96,13 +100,18 @@ Future<void> enterTableCode(WidgetTester tester, String code) async {
 }
 
 // Krátká pomocná funkce pro vytvoření objednávky v testech.
-Future<String> createTestOrder(OrderService orderService, {int table = 1}) {
+// userId: čí objednávka je (výchozí = testovací zákaznice).
+Future<String> createTestOrder(
+  OrderService orderService, {
+  int table = 1,
+  String? userId,
+}) {
   return orderService.createOrder(
     items: [CartItem(product: sampleMenu.first, quantity: 2)],
     totalPrice: 90,
     tableNumber: table,
     tableCode: 'ABCDEF',
-    userId: testUser.uid,
+    userId: userId ?? testUser.uid,
     customerName: 'Klára',
   );
 }

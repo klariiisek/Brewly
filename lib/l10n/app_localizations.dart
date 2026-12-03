@@ -536,6 +536,36 @@ abstract class AppLocalizations {
   /// **'Potvrdit stůl'**
   String get confirmTable;
 
+  /// No description provided for @scanTableQr.
+  ///
+  /// In cs, this message translates to:
+  /// **'Naskenovat QR kód'**
+  String get scanTableQr;
+
+  /// No description provided for @orTypeCode.
+  ///
+  /// In cs, this message translates to:
+  /// **'nebo opište kód'**
+  String get orTypeCode;
+
+  /// No description provided for @scanTitle.
+  ///
+  /// In cs, this message translates to:
+  /// **'Naskenujte QR kód na stole'**
+  String get scanTitle;
+
+  /// No description provided for @scanNotTable.
+  ///
+  /// In cs, this message translates to:
+  /// **'Tohle není QR kód stolu'**
+  String get scanNotTable;
+
+  /// No description provided for @cameraError.
+  ///
+  /// In cs, this message translates to:
+  /// **'Fotoaparát se nepodařilo spustit. Povolte ho v nastavení telefonu, nebo kód opište.'**
+  String get cameraError;
+
   /// No description provided for @nowOpen.
   ///
   /// In cs, this message translates to:

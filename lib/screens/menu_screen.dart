@@ -281,7 +281,7 @@ class _MenuScreenState extends State<MenuScreen> {
     return Column(
       children: [
         // Když má podnik zavřeno, zákazník to uvidí hned nahoře.
-        if (!venue.isOpen)
+        if (!venue.isOpenNow)
           buildBanner(
             icon: Icons.door_front_door_outlined,
             text: context.t.closedBanner,
