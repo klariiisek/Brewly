@@ -13,7 +13,7 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 | **Technologie** | Flutter / Dart, Firebase (Authentication, Firestore, Hosting) |
 | **Zabezpečení** | bezpečnostní pravidla databáze na serveru |
 | **Jazyky** | zákaznická část česky a anglicky |
-| **Testy** | 110 testů aplikace + 75 testů bezpečnostních pravidel |
+| **Testy** | 114 testů aplikace + 83 testů bezpečnostních pravidel |
 
 ---
 
@@ -64,7 +64,7 @@ Aplikace rozlišuje čtyři typy uživatelů. Co kdo smí, nehlídá jen aplikac
 
 ### 👤 Návštěvník (nepřihlášený)
 - prohlíží si **menu** podle kategorií a detail produktu,
-- vidí **informace o podniku** (adresa, otevírací doba po dnech, Wi-Fi),
+- vidí **informace o podniku** (adresa, otevírací doba po dnech, název Wi-Fi; heslo k Wi-Fi až po přihlášení),
 - může si naplnit košík, před objednáním se ale musí přihlásit.
 
 ### ☕ Zákazník
@@ -345,6 +345,7 @@ flowchart TB
         direction LR
         numbers[["orderNumbers/today<br/>čísla objednávek"]]
         settings[["settings/venue<br/>nastavení podniku"]]
+        privateSettings[["settings/private<br/>heslo k Wi-Fi"]]
     end
 
     orders[("orders<br/>objednávky")]
@@ -375,7 +376,7 @@ flowchart TB
     classDef dokument fill:#FFF6D6,stroke:#C8894B,color:#3E2723
     classDef vnorene fill:#FFFFFF,stroke:#8D7B6F,stroke-dasharray:4 3,color:#3E2723
     class users,categories,products,orders,requests,tables,active,shifts,reservations kolekce
-    class numbers,settings dokument
+    class numbers,settings,privateSettings dokument
     class items vnorene
 ```
 
@@ -401,7 +402,8 @@ flowchart TB
 | `tables` | stoly a jejich tajné kódy | – |
 | `activeShifts` | kdo je právě v práci | `users` |
 | `shifts` | hotové směny (docházka) | `users` |
-| `settings/venue` | nastavení podniku | – |
+| `settings/venue` | nastavení podniku (čte kdokoli) | – |
+| `settings/private` | heslo k Wi-Fi (čte jen přihlášený) | – |
 
 <details>
 <summary><b>Pole všech kolekcí (tabulky)</b></summary>
@@ -449,7 +451,7 @@ flowchart TB
 #### `orders`: objednávky
 | Pole | Typ | Popis |
 |---|---|---|
-| `id` | text (ID dokumentu) | jedinečné ID objednávky |
+| `id` | text (ID dokumentu) | den a číslo, např. `20261203_12`. Pravidla díky tomu svážou objednávku s počítadlem (starší objednávky mají náhodné ID). |
 | `number` | číslo | číslo pro lidi („dvanáctka je hotová“), každý den od 1 |
 | `items` | seznam | položky objednávky (ID produktu, název, základní cena, kategorie, množství a **zvolené možnosti** s příplatky, např. „Mléko: Ovesné +15 Kč“) |
 | `totalPrice` | číslo | celková cena |
@@ -513,9 +515,14 @@ flowchart TB
 #### `settings/venue`: nastavení podniku
 Jediný dokument s tím, co **mění admin přímo v aplikaci**:
 - vzhled: `name`, `slogan`, `color`, `type`,
-- provoz: `isOpen`, `announcement`, `address`, `wifiName`, `wifiPassword`,
+- provoz: `isOpen`, `announcement`, `address`, `wifiName` (název sítě),
 - razítková karta: `loyaltyEnabled`, `loyaltyCategoryId`, `loyaltyGoal` (kolikátý kus je zdarma),
 - `openingDays`: otevírací doba pro každý den v týdnu jako 7 textů `"08:00-20:00"` (prázdný text = zavřeno). Časy rezervací se z ní dopočítají (od otevření do hodiny před zavřením), nikam se zvlášť neukládají.
+
+#### `settings/private`: heslo k Wi-Fi
+| Pole | Typ | Popis |
+|---|---|---|
+| `wifiPassword` | text | heslo k Wi-Fi. Je ve **zvláštním dokumentu**, protože `settings/venue` čte kdokoli (i nepřihlášený). Pravidla platí pro celý dokument, ne pro jednotlivá pole, takže citlivý údaj musí být jinde. |
 
 </details>
 
@@ -533,8 +540,8 @@ sequenceDiagram
     Z->>A: Objednat (stůl 4)
     A->>DB: transakce: přečti orderNumbers/today
     DB-->>A: last = 11, day = dnes
-    A->>P: ulož last = 12 a objednávku č. 12
-    Note over P: kód stolu sedí?<br/>číslo je z počítadla?<br/>čas je čas serveru?<br/>podnik má otevřeno?
+    A->>P: ulož last = 12 a objednávku 20261203_12
+    Note over P: kód stolu sedí?<br/>číslo a ID sedí s počítadlem?<br/>čas je čas serveru?<br/>podnik má otevřeno?
     P->>DB: vše v pořádku, uložit
     DB-->>A: uloženo
     A-->>Z: Objednávka č. 12 přijata
@@ -548,6 +555,8 @@ sequenceDiagram
 3. když je nový den, začne znovu od 1.
 
 Transakce zaručí, že když objednají dva zákazníci ve stejnou chvíli, jeden dostane č. 12 a druhý č. 13, nikdy ne oba stejné číslo. Pravidla navíc hlídají, že číslo opravdu pochází z počítadla a že den se bere z hodin serveru.
+
+Objednávka má **ID složené ze dne a čísla** (`20261203_12`). Pravidlo počítadla díky tomu pomocí `existsAfter` ověří, že ve stejném zápisu opravdu vzniká objednávka s tímto číslem. Počítadlo tak nejde posouvat naprázdno (bez objednávky) a objednávka si nemůže vzít cizí číslo.
 
 **Docházka.** Při Odchodu se v jednom hromadném zápisu (**batch**) vytvoří hotová směna a smaže záznam v `activeShifts`: buď se povede obojí, nebo nic.
 
@@ -599,7 +608,8 @@ Pravidla v souboru [`firestore.rules`](firestore.rules) běží na serveru Fireb
 | **Požadavky** | ochrana proti spamu: další požadavek jde poslat až po vyřízení předchozího. |
 | **Rezervace** | zákazník rezervuje jen sám za sebe, jen do budoucna (nejvýš měsíc dopředu) a pro 1–12 osob. Svou rezervaci smí jen zrušit. Potvrdit nebo odmítnout ji smí jen obsluha. |
 | **Menu a nastavení** | mění jen admin. Obsluha smí přepnout jen Otevřeno / Zavřeno. |
-| **Čísla objednávek** | nulují se jen v opravdu novém dni podle hodin serveru. |
+| **Heslo k Wi-Fi** | je ve zvláštním dokumentu `settings/private`, který čte jen přihlášený. Do veřejného nastavení ho uložit nejde. |
+| **Čísla objednávek** | nulují se jen v opravdu novém dni podle hodin serveru. Počítadlo jde zvýšit jen spolu s novou objednávkou (ID `den_číslo`). |
 | **Docházka** | příchod i odchod mají **čas serveru**, ne telefonu. Hotová směna vznikne jen spolu s odchodem. Směny pak nejde změnit ani smazat. Admin smí zadat čas zapomenutého odchodu, ale jen po příchodu a ne v budoucnosti. |
 | **Razítková karta** | odměna musí stát přesně tolik razítek, kolik je nastaveno, a jde jen při zapnuté kartě. Objednávka za 0 Kč projde jen s odměnou. |
 | **Tvar dat** | všechna data se kontrolují i **tvarem** (typy, délky textů, povolené hodnoty, např. název produktu nejvýš 60 znaků a cena nejvýš 10 000 Kč). |
@@ -615,6 +625,18 @@ Bezpečnostní pravidla neumí projít víc dokumentů najednou ani sečíst sez
 | **Rezervace jen v otevírací době a limit 3 rezervací** | aplikace nabízí jen dny a časy, kdy je otevřeno, a hlídá limit | Každá rezervace stejně čeká na potvrzení obsluhou. |
 | **Smazání jen prázdné kategorie** | aplikace | Smí to jen admin. |
 | **Objednávky jen v otevírací době** | pravidla hlídají jen přepínač Otevřeno. Otevírací dobu hlídá aplikace a obsluha vidí upozornění, když přepínač zapomněla vypnout. | Pravidla počítají čas v UTC a o českém čase (a letním čase) nic nevědí. |
+
+### Nezávislá kontrola zabezpečení
+Projekt jsem nechala zkontrolovat nezávislým hodnocením (jiná AI v roli učitele). Každý nalezený bod jsem ověřila přímo v pravidlech a kódu:
+
+| Nález | Výsledek | Co jsem udělala |
+|---|---|---|
+| Heslo k Wi-Fi mohl přečíst kdokoli (i nepřihlášený) | **skutečná chyba** | Heslo je teď ve zvláštním dokumentu `settings/private`, který čte jen přihlášený. Staré heslo se při dalším uložení nastavení samo přesunulo. Přibylo 6 testů pravidel. |
+| Počítadlo objednávek šlo posouvat bez objednávky (čísla by přeskakovala) | **skutečná chyba** | ID objednávky je `den_číslo` a pravidlo počítadla vyžaduje, aby ve stejném zápisu vznikla objednávka s tímto číslem. Přibyly 2 testy pravidel. |
+| Cena objednávky se neověřuje proti menu na serveru | **známé omezení** | Pravidla neumí projít seznam položek a serverová funkce vyžaduje placený tarif. Zmírnění: obsluha vidí upozornění na nesedící cenu a platí se u ní (viz tabulka výše). |
+| Limit rezervací, kolize stolů, razítka a otevírací doba se hlídají jen v aplikaci | **známé omezení** | Stejný důvod. Stůl k rezervaci přiděluje vždy obsluha (zákazník ho vybrat nemůže) a odměnu z karty obsluha ověřuje u objednávky. |
+
+U obou oprav jsem ověřila, že testy chybu opravdu poznají: opravu jsem v pravidlech dočasně vypnula a příslušný test selhal.
 
 ---
 
@@ -666,7 +688,7 @@ firebase deploy --only hosting
 flutter test
 ```
 
-Projekt má **110 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
+Projekt má **114 automatických testů** rozdělených do souborů podle témat (`menu_test`, `cart_order_test`, `auth_profile_test`, `staff_test`, `admin_test`, `settings_test`, `utils_test`, `attendance_test`, `loyalty_test`, `stats_test`, `reservation_test`, `language_test`, `options_test`). Používají falešnou databázi a falešné přihlášení v paměti (`fake_cloud_firestore`, `firebase_auth_mocks`), takže se při nich nic neukládá do skutečné databáze.
 
 Testují například:
 - objednávku od menu přes košík až po stav u obsluhy,
@@ -689,8 +711,8 @@ Testy jsou v JavaScriptu, protože nástroj Firebase pro testování pravidel (`
 | Soubor | Co testuje |
 |---|---|
 | `users.test.js` | nikdo si sám nedá roli obsluhy nebo admina, admin mění jen zákazník ↔ obsluha |
-| `orders.test.js` | kód stolu, číslo z počítadla, zavřený podnik, odměny, stav jen o krok dopředu |
-| `menu_settings.test.js` | menu a nastavení mění jen admin, limity produktů, kódy stolů |
+| `orders.test.js` | kód stolu, číslo z počítadla (počítadlo jen spolu s objednávkou), zavřený podnik, odměny, stav jen o krok dopředu |
+| `menu_settings.test.js` | menu a nastavení mění jen admin, heslo k Wi-Fi jen pro přihlášené, limity produktů, kódy stolů |
 | `requests_reservations.test.js` | ochrana proti spamu u požadavků, rezervace (čas, počet osob, potvrzení) |
 | `attendance.test.js` | čas serveru, směna jen spolu s odchodem, oprava zapomenutého odchodu adminem |
 
