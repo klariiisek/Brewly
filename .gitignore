@@ -53,3 +53,6 @@ CLAUDE.md
 # Testy pravidel (rules_test): nainstalované balíčky a záznamy emulátoru
 rules_test/node_modules/
 *-debug.log
+
+# Podklady k dokumentaci od učitele (šablona, pravidla, vzorové práce)
+dokumentace/
