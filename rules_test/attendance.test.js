@@ -2,7 +2,7 @@
 const { describe, it, before, beforeEach, after } = require('node:test');
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
 const {
-  doc, getDoc, setDoc, updateDoc, writeBatch, serverTimestamp,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp,
 } = require('firebase/firestore');
 const { createEnv, seed, dbAs, hoursFromNow } = require('./helpers');
 
@@ -32,6 +32,19 @@ describe('Docházka', () => {
       clockIn({ userId: 'admin' })));
   });
 
+  it('celý Příchod a Odchod s časem serveru (ID směny jako v aplikaci)', async () => {
+    const db = dbAs(env, 'obsluha');
+    await setDoc(doc(db, 'activeShifts', 'obsluha'), clockIn());
+    const start = (await getDoc(doc(db, 'activeShifts', 'obsluha'))).data().start;
+    // Stejně jako Dart: sekundy * 1000 + celé milisekundy (zbytek se zahodí).
+    const millis = start.seconds * 1000 + Math.floor(start.nanoseconds / 1e6);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'shifts', `obsluha_${millis}`),
+      { userId: 'obsluha', userName: 'Obsluha', start, end: serverTimestamp(), edited: false });
+    batch.delete(doc(db, 'activeShifts', 'obsluha'));
+    await assertSucceeds(batch.commit());
+  });
+
   describe('zaměstnanec je v práci', () => {
     // Příchod před 3 hodinami (vložený bez pravidel, aby šel čas posunout).
     const start = hoursFromNow(-3);
@@ -42,10 +55,13 @@ describe('Docházka', () => {
       });
     });
 
+    // ID směny jako v aplikaci: uid_čas příchodu v milisekundách.
+    const shiftId = `obsluha_${start.toMillis()}`;
+
     // Odchod jako v aplikaci: hotová směna + smazání „v práci“ v jednom zápisu.
-    function clockOut(db, shift, deleteActive = true) {
+    function clockOut(db, shift, deleteActive = true, id = shiftId) {
       const batch = writeBatch(db);
-      batch.set(doc(db, 'shifts', 's1'), shift);
+      batch.set(doc(db, 'shifts', id), shift);
       if (deleteActive) batch.delete(doc(db, 'activeShifts', 'obsluha'));
       return batch.commit();
     }
@@ -65,6 +81,15 @@ describe('Docházka', () => {
 
     it('směna NEvznikne bez smazání záznamu „v práci“ (nešla by vyrobit dvakrát)', async () => {
       await assertFails(clockOut(dbAs(env, 'obsluha'), shift(), false));
+    });
+
+    it('záznam „v práci“ NEjde jen smazat bez uložení směny (ztratila by se)', async () => {
+      await assertFails(deleteDoc(doc(dbAs(env, 'obsluha'), 'activeShifts', 'obsluha')));
+      await assertFails(deleteDoc(doc(dbAs(env, 'admin'), 'activeShifts', 'obsluha')));
+    });
+
+    it('směna NEsmí mít jiné ID než uid_čas příchodu', async () => {
+      await assertFails(clockOut(dbAs(env, 'obsluha'), shift(), true, 's1'));
     });
 
     it('směna NEsmí mít jiný příchod, než byl zapsaný', async () => {
@@ -88,10 +113,10 @@ describe('Docházka', () => {
 
     it('hotovou směnu NEjde změnit a cizí směny zaměstnanec NEvidí', async () => {
       await clockOut(dbAs(env, 'obsluha'), shift());
-      await assertFails(updateDoc(doc(dbAs(env, 'obsluha'), 'shifts', 's1'), { end: hoursFromNow(5) }));
-      await assertFails(updateDoc(doc(dbAs(env, 'admin'), 'shifts', 's1'), { end: hoursFromNow(-2) }));
-      await assertSucceeds(getDoc(doc(dbAs(env, 'admin'), 'shifts', 's1')));
-      await assertFails(getDoc(doc(dbAs(env, 'klara'), 'shifts', 's1')));
+      await assertFails(updateDoc(doc(dbAs(env, 'obsluha'), 'shifts', shiftId), { end: hoursFromNow(5) }));
+      await assertFails(updateDoc(doc(dbAs(env, 'admin'), 'shifts', shiftId), { end: hoursFromNow(-2) }));
+      await assertSucceeds(getDoc(doc(dbAs(env, 'admin'), 'shifts', shiftId)));
+      await assertFails(getDoc(doc(dbAs(env, 'klara'), 'shifts', shiftId)));
     });
   });
 });

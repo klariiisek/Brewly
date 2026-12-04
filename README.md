@@ -13,7 +13,7 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 | **Technologie** | Flutter / Dart, Firebase (Authentication, Firestore, Hosting) |
 | **Zabezpečení** | bezpečnostní pravidla databáze na serveru |
 | **Jazyky** | zákaznická část česky a anglicky |
-| **Testy** | 114 testů aplikace + 83 testů bezpečnostních pravidel |
+| **Testy** | 114 testů aplikace + 86 testů bezpečnostních pravidel |
 
 ---
 
@@ -506,6 +506,8 @@ flowchart TB
 | `start` | čas | příchod, čas serveru |
 
 #### `shifts`: hotové směny (docházka)
+ID směny je `uid_čas příchodu` (v milisekundách), aby pravidla poznala, že se při Odchodu směna opravdu ukládá.
+
 | Pole | Typ | Popis |
 |---|---|---|
 | `userId`, `userName` | text | čí je směna |
@@ -610,7 +612,7 @@ Pravidla v souboru [`firestore.rules`](firestore.rules) běží na serveru Fireb
 | **Menu a nastavení** | mění jen admin. Obsluha smí přepnout jen Otevřeno / Zavřeno. |
 | **Heslo k Wi-Fi** | je ve zvláštním dokumentu `settings/private`, který čte jen přihlášený. Do veřejného nastavení ho uložit nejde. |
 | **Čísla objednávek** | nulují se jen v opravdu novém dni podle hodin serveru. Počítadlo jde zvýšit jen spolu s novou objednávkou (ID `den_číslo`). |
-| **Docházka** | příchod i odchod mají **čas serveru**, ne telefonu. Hotová směna vznikne jen spolu s odchodem. Směny pak nejde změnit ani smazat. Admin smí zadat čas zapomenutého odchodu, ale jen po příchodu a ne v budoucnosti. |
+| **Docházka** | příchod i odchod mají **čas serveru**, ne telefonu. Hotová směna vznikne jen spolu s odchodem a záznam „v práci“ nejde smazat bez uložení směny. Směny pak nejde změnit ani smazat. Admin smí zadat čas zapomenutého odchodu, ale jen po příchodu a ne v budoucnosti. |
 | **Razítková karta** | odměna musí stát přesně tolik razítek, kolik je nastaveno, a jde jen při zapnuté kartě. Objednávka za 0 Kč projde jen s odměnou. |
 | **Tvar dat** | všechna data se kontrolují i **tvarem** (typy, délky textů, povolené hodnoty, např. název produktu nejvýš 60 znaků a cena nejvýš 10 000 Kč). |
 
@@ -633,10 +635,11 @@ Projekt jsem nechala zkontrolovat nezávislým hodnocením (jiná AI v roli uči
 |---|---|---|
 | Heslo k Wi-Fi mohl přečíst kdokoli (i nepřihlášený) | **skutečná chyba** | Heslo je teď ve zvláštním dokumentu `settings/private`, který čte jen přihlášený. Staré heslo se při dalším uložení nastavení samo přesunulo. Přibylo 6 testů pravidel. |
 | Počítadlo objednávek šlo posouvat bez objednávky (čísla by přeskakovala) | **skutečná chyba** | ID objednávky je `den_číslo` a pravidlo počítadla vyžaduje, aby ve stejném zápisu vznikla objednávka s tímto číslem. Přibyly 2 testy pravidel. |
+| Záznam „v práci“ šel smazat bez uložení hotové směny (směna by se ztratila) | **skutečná chyba** (nalezená při druhé kontrole) | ID směny je `uid_čas příchodu` a pravidlo pro smazání vyžaduje, aby ve stejném zápisu vznikla směna s tímto ID. Přibyly 3 testy pravidel. |
 | Cena objednávky se neověřuje proti menu na serveru | **známé omezení** | Pravidla neumí projít seznam položek a serverová funkce vyžaduje placený tarif. Zmírnění: obsluha vidí upozornění na nesedící cenu a platí se u ní (viz tabulka výše). |
 | Limit rezervací, kolize stolů, razítka a otevírací doba se hlídají jen v aplikaci | **známé omezení** | Stejný důvod. Stůl k rezervaci přiděluje vždy obsluha (zákazník ho vybrat nemůže) a odměnu z karty obsluha ověřuje u objednávky. |
 
-U obou oprav jsem ověřila, že testy chybu opravdu poznají: opravu jsem v pravidlech dočasně vypnula a příslušný test selhal.
+U všech tří oprav jsem ověřila, že testy chybu opravdu poznají: opravu jsem v pravidlech dočasně vypnula a příslušný test selhal.
 
 ---
 

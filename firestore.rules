@@ -417,7 +417,16 @@ service cloud.firestore {
       allow update: if false;
 
       // Odchod (zaměstnanec sám) nebo ukončení zapomenuté směny (admin).
-      allow delete: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      // Smazat jde jen spolu s uložením hotové směny (ID = uid_čas příchodu),
+      // jinak by se směna ztratila a v docházce by chyběla.
+      allow delete: if isSignedIn() && (request.auth.uid == userId || isAdmin())
+        && existsAfter(/databases/$(database)/documents/shifts/$(shiftIdFor(userId, resource.data.start)));
+    }
+
+    // ID hotové směny: uid_čas příchodu v milisekundách (např. abc_1764835200000).
+    // Díky pevnému ID pravidla ověří, že při Odchodu směna opravdu vzniká.
+    function shiftIdFor(userId, start) {
+      return userId + '_' + string(start.toMillis());
     }
 
     // ---------- Docházka: hotové směny ----------
@@ -463,7 +472,9 @@ service cloud.firestore {
           && shift.edited == true;
       }
 
-      allow create: if isValidShift() && (isOwnClockOut() || isAdminClose());
+      allow create: if isValidShift()
+        && shiftId == shiftIdFor(request.resource.data.userId, request.resource.data.start)
+        && (isOwnClockOut() || isAdminClose());
 
       // Hotové směny se nemění ani nemažou (jsou podkladem pro výplatu).
       allow update, delete: if false;

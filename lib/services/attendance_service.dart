@@ -37,11 +37,17 @@ class AttendanceService {
     });
   }
 
+  // ID hotové směny = uid_čas příchodu (v milisekundách). Pravidla podle
+  // něj poznají, že se při Odchodu směna opravdu ukládá (nejde jen smazat
+  // záznam „v práci“ a směnu ztratit).
+  static String shiftIdFor(ActiveShift active) =>
+      '${active.userId}_${active.startStamp?.millisecondsSinceEpoch}';
+
   // Odchod: v jednom hromadném zápisu (batch) uloží hotovou směnu
   // a smaže záznam „v práci“. Buď se povede obojí, nebo nic.
   Future<void> clockOut(ActiveShift active) {
     final batch = db.batch();
-    batch.set(_shifts.doc(), {
+    batch.set(_shifts.doc(shiftIdFor(active)), {
       'userId': active.userId,
       'userName': active.userName,
       'start': active.startStamp,
@@ -56,7 +62,7 @@ class AttendanceService {
   // Směna se označí jako upravená (edited), aby bylo vidět, kdo ji ukončil.
   Future<void> closeForgottenShift(ActiveShift active, DateTime end) {
     final batch = db.batch();
-    batch.set(_shifts.doc(), {
+    batch.set(_shifts.doc(shiftIdFor(active)), {
       'userId': active.userId,
       'userName': active.userName,
       'start': active.startStamp,
