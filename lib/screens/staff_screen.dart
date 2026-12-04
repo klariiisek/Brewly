@@ -110,14 +110,21 @@ class _StaffScreenState extends State<StaffScreen> {
   Future<bool> checkReward(Order order) {
     return rewardChecks.putIfAbsent(order.id, () async {
       final venue = VenueScope.of(context);
-      final orders =
-          await widget.services.orders.loadCustomerOrders(order.userId);
-      return isRewardValid(
-        orders,
-        order,
-        categoryId: venue.loyaltyCategoryId,
-        goal: venue.loyaltyGoal,
-      );
+      try {
+        final orders =
+            await widget.services.orders.loadCustomerOrders(order.userId);
+        return isRewardValid(
+          orders,
+          order,
+          categoryId: venue.loyaltyCategoryId,
+          goal: venue.loyaltyGoal,
+        );
+      } catch (error) {
+        // Načtení selhalo (např. výpadek sítě) – výsledek si nepamatujeme,
+        // aby se ověření při dalším překreslení zkusilo znovu.
+        rewardChecks.remove(order.id);
+        rethrow;
+      }
     });
   }
 
@@ -479,6 +486,26 @@ class _StaffScreenState extends State<StaffScreen> {
       child: FutureBuilder<bool>(
         future: checkReward(order),
         builder: (context, snapshot) {
+          // Ověření se nepovedlo – obsluha zkontroluje kartu sama
+          // (dřív tu zůstalo navždy „ověřuji kartu…“).
+          if (snapshot.hasError) {
+            return Row(
+              children: [
+                Icon(Icons.wifi_off, size: 18, color: context.colors.accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '1× $name zdarma – kartu se nepodařilo ověřit, '
+                    'zkontrolujte ji ručně',
+                    style: TextStyle(
+                      color: context.colors.accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
           final isValid = snapshot.data;
           final color = isValid == false
               ? Theme.of(context).colorScheme.error

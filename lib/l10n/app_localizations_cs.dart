@@ -118,6 +118,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signedOut => 'Byli jste odhlášeni';
 
   @override
+  String get signOutFailed => 'Odhlášení se nepovedlo, zkuste to znovu';
+
+  @override
   String welcomeUser(String name) {
     return 'Vítejte, $name';
   }

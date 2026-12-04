@@ -25,6 +25,7 @@
   "stampCount": "{count, plural, =1{1 stamp} other{{count} stamps}}",
   "signInToReserve": "Please sign in to make a reservation",
   "signedOut": "You have been signed out",
+  "signOutFailed": "Couldn't sign out, please try again",
   "welcomeUser": "Welcome, {name}",
   "open": "Open",
   "closed": "Closed",

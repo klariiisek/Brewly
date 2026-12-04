@@ -95,9 +95,14 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
   }
 
   Future<void> signOut() async {
-    await widget.services.auth.signOut();
-    if (!mounted) return;
-    showAppMessage(context, 'Byli jste odhlášeni');
+    try {
+      await widget.services.auth.signOut();
+      if (!mounted) return;
+      showAppMessage(context, 'Byli jste odhlášeni');
+    } catch (error) {
+      if (!mounted) return;
+      showAppMessage(context, 'Odhlášení se nepovedlo, zkuste to znovu');
+    }
   }
 
   // Otevřeno / zavřeno. Když je zavřeno, zákazníci nemůžou objednávat.

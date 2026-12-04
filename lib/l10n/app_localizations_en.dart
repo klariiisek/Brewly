@@ -115,6 +115,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signedOut => 'You have been signed out';
 
   @override
+  String get signOutFailed => 'Couldn\'t sign out, please try again';
+
+  @override
   String welcomeUser(String name) {
     return 'Welcome, $name';
   }

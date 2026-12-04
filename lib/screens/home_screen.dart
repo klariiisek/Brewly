@@ -72,9 +72,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> signOut() async {
-    await widget.services.auth.signOut();
-    if (!mounted) return;
-    showAppMessage(context, context.t.signedOut);
+    try {
+      await widget.services.auth.signOut();
+      if (!mounted) return;
+      showAppMessage(context, context.t.signedOut);
+    } catch (error) {
+      if (!mounted) return;
+      showAppMessage(context, context.t.signOutFailed);
+    }
   }
 
   @override

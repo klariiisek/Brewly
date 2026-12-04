@@ -70,6 +70,7 @@
   },
   "signInToReserve": "Pro rezervaci se prosím přihlaste",
   "signedOut": "Byli jste odhlášeni",
+  "signOutFailed": "Odhlášení se nepovedlo, zkuste to znovu",
   "welcomeUser": "Vítejte, {name}",
   "@welcomeUser": {
     "placeholders": {

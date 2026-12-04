@@ -248,6 +248,12 @@ abstract class AppLocalizations {
   /// **'Byli jste odhlášeni'**
   String get signedOut;
 
+  /// No description provided for @signOutFailed.
+  ///
+  /// In cs, this message translates to:
+  /// **'Odhlášení se nepovedlo, zkuste to znovu'**
+  String get signOutFailed;
+
   /// No description provided for @welcomeUser.
   ///
   /// In cs, this message translates to:
