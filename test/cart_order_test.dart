@@ -155,6 +155,17 @@ void main() {
     expect(find.text('Košík je prázdný'), findsOneWidget);
   });
 
+  test('Objednávka má ID „den_číslo“ (pravidla ho svazují s počítadlem)',
+      () async {
+    expect(OrderService.orderIdFor(20261203, 15), '20261203_15');
+    final db = FakeFirebaseFirestore();
+    final first = await createTestOrder(OrderService(db));
+    final second = await createTestOrder(OrderService(db));
+    final today = OrderService.dayKey(DateTime.now());
+    expect(first, '${today}_1');
+    expect(second, '${today}_2');
+  });
+
   test('Čísla objednávek začínají každý den od 1', () async {
     expect(OrderService.dayKey(DateTime.utc(2026, 10, 16, 15)), 20261016);
     expect(OrderService.nextNumber(null, 20261016), 1);

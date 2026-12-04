@@ -30,6 +30,9 @@ class OrderService {
     return utc.year * 10000 + utc.month * 100 + utc.day;
   }
 
+  // ID dokumentu objednávky: den a číslo, např. "20261203_15".
+  static String orderIdFor(int day, int number) => '${day}_$number';
+
   // Další číslo objednávky: stejný den = o jedno víc, nový den = znovu 1.
   static int nextNumber(Map<String, dynamic>? counter, int today) {
     final lastDay = counter?['day'] as int?;
@@ -50,7 +53,7 @@ class OrderService {
     double rewardDiscount = 0,
     int rewardStamps = 0,
   }) async {
-    final newOrder = _orders.doc();
+    late DocumentReference<Map<String, dynamic>> newOrder;
 
     // Transakce: přečtení počítadla, jeho zvýšení a uložení objednávky
     // proběhne jako jeden celek. Když objednají dva zákazníci ve stejnou
@@ -59,6 +62,9 @@ class OrderService {
       final counter = await transaction.get(_counter);
       final today = dayKey(DateTime.now());
       final number = nextNumber(counter.data(), today);
+      // ID objednávky = den a číslo (např. 20261203_15). Pravidla databáze
+      // díky tomu ověří, že se počítadlo zvýšilo jen spolu s objednávkou.
+      newOrder = _orders.doc(orderIdFor(today, number));
 
       transaction.set(_counter, {'last': number, 'day': today});
       transaction.set(newOrder, {

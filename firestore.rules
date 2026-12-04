@@ -259,10 +259,22 @@ service cloud.firestore {
     // ho v transakci zvýšíme o 1.
     // Čísla začínají každý den od 1. Den se bere z hodin serveru
     // (request.time), ne z telefonu – nikdo si tak čísla nevynuluje sám.
+    //
+    // Počítadlo jde zvýšit JEN SPOLU s novou objednávkou: objednávka má
+    // ID „den_číslo“ (např. 20261203_15) a pravidlo kontroluje, že ve
+    // stejném zápisu vzniká právě objednávka s tímto ID. Samotné
+    // počítadlo (bez objednávky) tak nikdo posunout nemůže.
     match /orderNumbers/today {
       // Dnešní den jako číslo, např. 20261016 (v čase UTC).
       function today() {
         return request.time.year() * 10000 + request.time.month() * 100 + request.time.day();
+      }
+
+      // Vzniká ve stejném zápisu objednávka s novým číslem?
+      // (existsAfter = po zápisu existuje, exists = existovala už předtím.)
+      function createsOrderWithNewNumber() {
+        let orderPath = /databases/$(database)/documents/orders/$(string(request.resource.data.day) + '_' + string(request.resource.data.last));
+        return existsAfter(orderPath) && !exists(orderPath);
       }
 
       allow read: if isSignedIn();
@@ -270,12 +282,14 @@ service cloud.firestore {
       // První objednávka vůbec: číslo 1, dnešní den.
       allow create: if isSignedIn()
         && request.resource.data.last == 1
-        && request.resource.data.day == today();
+        && request.resource.data.day == today()
+        && createsOrderWithNewNumber();
 
       // Další objednávka: ve stejný den přesně o 1 víc,
       // v nový den znovu od 1.
       allow update: if isSignedIn()
         && request.resource.data.day == today()
+        && createsOrderWithNewNumber()
         && (
           (resource.data.get('day', 0) == today()
             && request.resource.data.last == resource.data.last + 1)
@@ -300,6 +314,8 @@ service cloud.firestore {
         let counterPath = /databases/$(database)/documents/orderNumbers/today;
         let after = getAfter(counterPath).data;
         return request.resource.data.number == after.last
+          // ID objednávky = den_číslo (svazuje objednávku s počítadlem).
+          && orderId == string(after.day) + '_' + string(after.last)
           && (!exists(counterPath)
             || get(counterPath).data.last != after.last
             || get(counterPath).data.get('day', 0) != after.day);

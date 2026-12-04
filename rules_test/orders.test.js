@@ -25,12 +25,17 @@ function validOrder(overrides = {}) {
 // Uloží objednávku stejně jako aplikace: spolu s počítadlem čísel
 // (aplikace používá transakci, tady stačí hromadný zápis – pravidla
 // kontrolují totéž).
-function placeOrder(db, order, counter = { last: 1, day: todayKey() }) {
+// ID objednávky je „den_číslo“ – stejně jako v aplikaci.
+function placeOrder(db, order, counter = { last: 1, day: todayKey() },
+    orderId = `${counter.day}_${counter.last}`) {
   const batch = writeBatch(db);
   batch.set(doc(db, 'orderNumbers', 'today'), counter);
-  batch.set(doc(db, 'orders', 'o1'), order);
+  batch.set(doc(db, 'orders', orderId), order);
   return batch.commit();
 }
+
+// ID první dnešní objednávky.
+const firstOrderId = () => `${todayKey()}_1`;
 
 describe('Objednávky', () => {
   let env;
@@ -56,6 +61,21 @@ describe('Objednávky', () => {
 
   it('číslo objednávky musí pocházet z počítadla', async () => {
     await assertFails(placeOrder(dbAs(env, 'klara'), validOrder({ number: 99 })));
+  });
+
+  it('objednávka musí mít ID „den_číslo“ podle počítadla', async () => {
+    await assertFails(placeOrder(dbAs(env, 'klara'), validOrder(), undefined, 'nahodne-id'));
+    await assertFails(placeOrder(dbAs(env, 'klara'), validOrder(), undefined, `${todayKey()}_7`));
+  });
+
+  it('počítadlo samotné (bez objednávky) posunout NEjde', async () => {
+    const db = dbAs(env, 'klara');
+    // Ani první vytvoření, ani další zvýšení bez objednávky.
+    await assertFails(setDoc(doc(db, 'orderNumbers', 'today'), { last: 1, day: todayKey() }));
+    await assertSucceeds(placeOrder(db, validOrder()));
+    await assertFails(setDoc(doc(db, 'orderNumbers', 'today'), { last: 2, day: todayKey() }));
+    // S další objednávkou (číslo 2) to jde.
+    await assertSucceeds(placeOrder(db, validOrder({ number: 2 }), { last: 2, day: todayKey() }));
   });
 
   it('počítadlo NEjde nastavit na jiný den', async () => {
@@ -94,27 +114,27 @@ describe('Objednávky', () => {
     });
 
     it('zákazník vidí svou objednávku, cizí NE', async () => {
-      await assertSucceeds(getDoc(doc(dbAs(env, 'klara'), 'orders', 'o1')));
-      await assertFails(getDoc(doc(dbAs(env, 'petr'), 'orders', 'o1')));
+      await assertSucceeds(getDoc(doc(dbAs(env, 'klara'), 'orders', firstOrderId())));
+      await assertFails(getDoc(doc(dbAs(env, 'petr'), 'orders', firstOrderId())));
     });
 
     it('obsluha posune stav o jeden krok', async () => {
-      await assertSucceeds(updateDoc(doc(dbAs(env, 'obsluha'), 'orders', 'o1'), { status: 'pripravujeSe' }));
+      await assertSucceeds(updateDoc(doc(dbAs(env, 'obsluha'), 'orders', firstOrderId()), { status: 'pripravujeSe' }));
     });
 
     it('obsluha NEpřeskočí stav ani nezmění cenu', async () => {
       const db = dbAs(env, 'obsluha');
-      await assertFails(updateDoc(doc(db, 'orders', 'o1'), { status: 'dokoncena' }));
-      await assertFails(updateDoc(doc(db, 'orders', 'o1'), { totalPrice: 1 }));
+      await assertFails(updateDoc(doc(db, 'orders', firstOrderId()), { status: 'dokoncena' }));
+      await assertFails(updateDoc(doc(db, 'orders', firstOrderId()), { totalPrice: 1 }));
     });
 
     it('zákazník si NEdokončí objednávku sám (razítka)', async () => {
-      await assertFails(updateDoc(doc(dbAs(env, 'klara'), 'orders', 'o1'), { status: 'pripravujeSe' }));
+      await assertFails(updateDoc(doc(dbAs(env, 'klara'), 'orders', firstOrderId()), { status: 'pripravujeSe' }));
     });
 
     it('objednávky NEjde smazat ani přepsat', async () => {
-      await assertFails(deleteDoc(doc(dbAs(env, 'admin'), 'orders', 'o1')));
-      await assertFails(setDoc(doc(dbAs(env, 'klara'), 'orders', 'o1'), validOrder({ totalPrice: 1 })));
+      await assertFails(deleteDoc(doc(dbAs(env, 'admin'), 'orders', firstOrderId())));
+      await assertFails(setDoc(doc(dbAs(env, 'klara'), 'orders', firstOrderId()), validOrder({ totalPrice: 1 })));
     });
   });
 });
