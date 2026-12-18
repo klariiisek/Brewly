@@ -1,7 +1,9 @@
 // Jazyky: zákaznická část česky i anglicky, přepínání tlačítkem.
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brewly/l10n/language.dart';
+import 'package:brewly/services/order_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -64,6 +66,38 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.textContaining('5 položek'), findsOneWidget);
+  });
+
+  testWidgets('Obsluha a admin mají stavy objednávek česky i při angličtině',
+      (WidgetTester tester) async {
+    final db = FakeFirebaseFirestore();
+    await createTestOrder(OrderService(db), table: 5, userId: 'zakaznik');
+    await db.collection('users').doc(testUser.uid).set({'role': 'admin'});
+
+    await pumpApp(tester, await buildTestApp(db: db));
+    // V zařízení je zvolená angličtina.
+    appLanguage.value = const Locale('en');
+    await tester.pumpAndSettle();
+
+    await scrollAndTap(tester, find.text('Objednávky'));
+    await tester.tap(find.text('Aktivní (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Přijata'), findsOneWidget);
+    expect(find.text('Received'), findsNothing);
+
+    // Hláška po změně stavu je taky česky.
+    await tester.tap(find.text('Začít připravovat'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Připravuje se'), findsWidgets);
+    expect(find.textContaining('Preparing'), findsNothing);
+    await goBack(tester);
+    // Počká, až zmizí hláška dole (překrývá tlačítko).
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Náhled očima zákazníka zůstává ve zvoleném jazyce.
+    await scrollAndTap(tester, find.text('Zobrazit jako zákazník'));
+    expect(find.text('Cart'), findsOneWidget);
   });
 
   test('Zvolený jazyk si zařízení zapamatuje i po zavření aplikace', () async {

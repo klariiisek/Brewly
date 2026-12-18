@@ -90,8 +90,31 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
         : Stream.value(const []);
   }
 
+  // Otevře nástroj pro obsluhu / admina – vždy česky, i když je v zařízení
+  // zvolená angličtina. (Štítek stavu a kartička rezervace jsou společné
+  // se zákaznickou částí, takže by se jinak přeložily jen ony.)
   void open(Widget screen) {
-    Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Localizations.override(
+          context: context,
+          locale: const Locale('cs'),
+          child: screen,
+        ),
+      ),
+    );
+  }
+
+  // Náhled pro admina: zákaznická část zůstává ve zvoleném jazyce.
+  void openCustomerView() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            MainScreen(cart: widget.cart, services: widget.services),
+      ),
+    );
   }
 
   Future<void> signOut() async {
@@ -169,9 +192,7 @@ class _StaffHomeScreenState extends State<StaffHomeScreen> {
                 TextButton.icon(
                   icon: const Icon(Icons.visibility_outlined, size: 18),
                   label: const Text('Zobrazit jako zákazník'),
-                  onPressed: () => open(
-                    MainScreen(cart: widget.cart, services: widget.services),
-                  ),
+                  onPressed: openCustomerView,
                 ),
               ],
             ],
