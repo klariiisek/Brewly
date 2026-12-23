@@ -1,0 +1,60 @@
+# Po každém nahrání na GitHub (větev master) se spustí testy, sestaví se web
+# a z něj kontejner. Ten se uloží jako ghcr.io/klariiisek/brewly:master
+# a školní Kubernetes (Rancher) si ho odtud stáhne.
+name: Publish Docker Container
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: # ruční spuštění v záložce Actions
+
+permissions:
+  contents: read
+  packages: write # nahrání kontejneru do ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stažení kódu
+        uses: actions/checkout@v4
+
+      - name: Instalace Flutteru (stejná verze jako na mém počítači)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.4
+          cache: true
+
+      - name: Balíčky
+        run: flutter pub get
+
+      - name: Testy (když neprojdou, nic se nenasadí)
+        run: flutter test
+
+      - name: Sestavení webu
+        run: flutter build web --release
+
+      - name: Přihlášení do ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Název a štítky kontejneru
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=ref,event=branch
+            type=sha
+
+      - name: Sestavení a nahrání kontejneru
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

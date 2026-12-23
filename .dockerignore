@@ -1,0 +1,4 @@
+# Do kontejneru jde jen hotový web a nastavení serveru, nic dalšího.
+*
+!build/web
+!docker/nginx.conf
