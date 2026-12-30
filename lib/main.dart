@@ -130,6 +130,14 @@ class _MyAppState extends State<MyApp> {
   // Sleduje volbu vzhledu v profilu přihlášeného uživatele.
   void watchThemeOf(User? user) {
     if (user?.uid == watchedUserId) return;
+    // Odhlášení: košík i stůl patří tomu, kdo se odhlásil – další člověk
+    // na stejném zařízení je nesmí „zdědit“. (Když se host od stolu
+    // z QR kódu teprve přihlašuje, stůl i košík mu zůstanou.)
+    if (watchedUserId != null) {
+      widget.cart
+        ..clear()
+        ..clearTable();
+    }
     watchedUserId = user?.uid;
     profileSubscription?.cancel();
     if (user == null) {

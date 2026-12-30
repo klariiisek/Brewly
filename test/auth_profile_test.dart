@@ -3,6 +3,9 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:brewly/data/menu_data.dart';
+import 'package:brewly/models/cart.dart';
+import 'package:brewly/models/cart_item.dart';
 import 'package:brewly/models/user_role.dart';
 import 'package:brewly/theme/app_theme.dart';
 import 'package:brewly/config/palettes.dart';
@@ -27,6 +30,38 @@ void main() {
     // Přihlašovací obrazovka se zavřela a úvod zdraví přihlášenou uživatelku.
     expect(find.text('Vítejte, Klára'), findsOneWidget);
     expect(find.text('Odhlásit se'), findsOneWidget);
+  });
+
+  testWidgets('Odhlášení vymaže košík i stůl (další člověk je nezdědí)',
+      (WidgetTester tester) async {
+    final cart = Cart()
+      ..setTable(2, 'ABCDEF')
+      ..addItem(CartItem(product: sampleMenu.first));
+    // Se stolem (jako z QR kódu) se otevře rovnou menu – odhlásí se v Profilu.
+    await pumpApp(tester, await buildTestApp(cart: cart));
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Odhlásit se'));
+    expect(cart.hasTable, isFalse);
+    expect(cart.items, isEmpty);
+  });
+
+  testWidgets('Host z QR kódu se přihlásí a stůl i košík mu zůstanou',
+      (WidgetTester tester) async {
+    final cart = Cart()
+      ..setTable(4, 'ABCDEF')
+      ..addItem(CartItem(product: sampleMenu.first));
+    await pumpApp(tester, await buildTestApp(signedIn: false, cart: cart));
+
+    // Z QR kódu se otevře rovnou menu – přihlásí se přes Profil.
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Přihlásit se').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pokračovat přes Google'));
+    await tester.pumpAndSettle();
+    expect(cart.tableNumber, 4);
+    expect(cart.items, hasLength(1));
   });
 
   testWidgets('Registrace kontroluje, že se hesla shodují',
