@@ -4,7 +4,7 @@
 
 Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admin) si v aplikaci sám spravuje menu, vzhled i provoz. Aplikace je navržená pro kavárnu, ale díky nastavení ji může používat i bar, cukrárna, pivnice nebo restaurace.
 
-🌐 **Vyzkoušet:** [brewly-9e944.web.app](https://brewly-9e944.web.app)
+🌐 **Vyzkoušet:** [brewly-9e944.web.app](https://brewly-9e944.web.app) (kopie na školním Kubernetes: [brewly.kube.sspu-opava.cz](https://brewly.kube.sspu-opava.cz))
 
 | V kostce | |
 |---|---|
@@ -251,6 +251,7 @@ Klepnutím na název skupiny se snímky rozbalí.
 | **Cloud Firestore** | databáze s živými aktualizacemi |
 | **Firestore Security Rules** | kdo smí co číst a měnit (zabezpečení na straně serveru) |
 | **Firebase Hosting** | zveřejnění aplikace na webu |
+| **Docker**, **GitHub Actions** | zabalení webu do kontejneru a jeho automatické sestavení pro školní Kubernetes |
 | **CustomPainter** (Flutter) | aplikace sama kreslí grafy ve statistikách, ikony nápojů, ilustraci na úvodu (s animovanou párou) a vzor v pozadí a přebarvuje je podle barvy podniku |
 | písmo **Lexend** | písmo navržené pro snadné čtení, přibalené přímo v aplikaci |
 | `qr_flutter` | generování QR kódů stolů |
@@ -660,6 +661,8 @@ test/                    automatické testy aplikace (Dart)
 rules_test/              automatické testy bezpečnostních pravidel (JavaScript, emulátor)
 docs/                    snímky obrazovky, ukázkové CSV menu
 firestore.rules          bezpečnostní pravidla databáze
+Dockerfile, docker/      kontejner s webem pro školní Kubernetes (nginx)
+.github/workflows/       GitHub Actions: testy, sestavení webu a kontejneru
 ```
 
 ---
@@ -682,6 +685,16 @@ Aplikace se připojí k mému Firebase projektu. Pro vlastní projekt je potřeb
 flutter build web --release
 firebase deploy --only hosting
 ```
+
+**Školní Kubernetes** (druhá kopie webu, [brewly.kube.sspu-opava.cz](https://brewly.kube.sspu-opava.cz)):
+1. Po každém `git push` do větve `master` spustí GitHub Actions ([docker.yml](.github/workflows/docker.yml)) testy, sestaví web a z něj kontejner `ghcr.io/klariiisek/brewly:master` (nginx + hotový web, viz [Dockerfile](Dockerfile)). Když testy neprojdou, kontejner nevznikne.
+2. Ve školním Rancheru (podle [návodu školy](https://school-k8s-doc.readthedocs.io/cs/latest/django.html)) běží v namespace `brewly`:
+   - **Deployment** spouští kontejner (Pull Policy *Always*, port 80),
+   - **Service** (Cluster IP) ho zpřístupní uvnitř clusteru,
+   - **Ingress** mu dává adresu `brewly.kube.sspu-opava.cz` s HTTPS.
+3. Novou verzi načte tlačítko **Redeploy** u Deploymentu.
+
+Obě kopie používají stejná data z Firebase. QR kódy stolů vedou na Firebase Hosting (`AppConfig.appUrl`), protože ten poběží i po maturitě. Školní adresu je potřeba mít ve Firebase v *Authentication → Authorized domains*, jinak by nešlo přihlášení.
 
 ---
 
