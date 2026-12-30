@@ -223,9 +223,15 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       // Svůj profil může upravit (jméno a avatar), ale roli si změnit nesmí.
+      // E-mail zůstává stejný a datum založení taky – smí se nastavit jen
+      // na „teď“: aplikace při prvním přihlášení může profil uložit dvakrát
+      // rychle po sobě (druhé uložení je už úprava s novým časem).
       allow update: if isSignedIn()
         && request.auth.uid == userId
         && request.resource.data.role == resource.data.role
+        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && (request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
+            || request.resource.data.get('createdAt', null) == request.time)
         && request.resource.data.keys().hasOnly(
             ['name', 'email', 'role', 'createdAt', 'avatarIcon', 'avatarColor', 'themeMode',
              'favorites'])

@@ -1,7 +1,7 @@
 // Uživatelé a role: nikdo si sám nepřidělí obsluhu nebo admina.
 const { describe, it, before, beforeEach, after } = require('node:test');
 const { assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc, serverTimestamp } = require('firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, serverTimestamp, Timestamp } = require('firebase/firestore');
 const { createEnv, seed, dbAs } = require('./helpers');
 
 describe('Uživatelé a role', () => {
@@ -41,6 +41,19 @@ describe('Uživatelé a role', () => {
   it('zákazník NEuloží neplatný vzhled ani nepovolené pole', async () => {
     await assertFails(updateDoc(doc(dbAs(env, 'klara'), 'users', 'klara'), { themeMode: 'ruzova' }));
     await assertFails(updateDoc(doc(dbAs(env, 'klara'), 'users', 'klara'), { sleva: 100 }));
+  });
+
+  it('zákazník si NEpřepíše e-mail ani datum založení profilu', async () => {
+    const profile = doc(dbAs(env, 'klara'), 'users', 'klara');
+    await assertFails(updateDoc(profile, { email: 'jiny@test.cz' }));
+    await assertFails(updateDoc(profile, { createdAt: Timestamp.fromDate(new Date(2020, 0, 1)) }));
+  });
+
+  it('profil uložený dvakrát rychle po sobě (první přihlášení) projde', async () => {
+    const profile = doc(dbAs(env, 'nova'), 'users', 'nova');
+    await assertSucceeds(setDoc(profile, newProfile('zakaznik')));
+    // Druhé uložení stejného profilu je už úprava – s novým časem založení.
+    await assertSucceeds(setDoc(profile, newProfile('zakaznik')));
   });
 
   it('zákazník NEvidí cizí profil, obsluha ano', async () => {

@@ -56,3 +56,6 @@ rules_test/node_modules/
 
 # Podklady k dokumentaci od učitele (šablona, pravidla, vzorové práce)
 dokumentace/
+
+# Mezipaměť Firebase CLI (mění se při každém nasazení webu)
+.firebase/

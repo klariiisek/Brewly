@@ -6,6 +6,15 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 
 🌐 **Vyzkoušet:** [brewly-9e944.web.app](https://brewly-9e944.web.app) (kopie na školním Kubernetes: [brewly.kube.sspu-opava.cz](https://brewly.kube.sspu-opava.cz))
 
+### ▶️ Jak vyzkoušet
+
+| Kdo | Jak |
+|---|---|
+| **Návštěvník** | bez přihlášení: úvod, menu, detail produktu, přepnutí do angličtiny, informace o podniku |
+| **Zákazník** | registrace vlastním e-mailem nebo účtem Google. Objednat jde jen u stolu: přes **QR kód** na stole, nebo ručně zadaným **kódem stolu** v košíku |
+| **Obsluha a admin** | role si nejde zvolit při registraci (nastavuje ji admin, admina jen správce ve Firebase). **Testovací účty a kód stolu dostane vyučující soukromě**, do veřejného repozitáře nepatří |
+| **Android** | instalační soubor APK je v sekci [Releases](https://github.com/klariiisek/Brewly/releases) |
+
 | V kostce | |
 |---|---|
 | **Pro koho** | zákazník (host), obsluha, admin (vedoucí podniku) |
@@ -13,7 +22,7 @@ Obsluha vidí objednávky, požadavky i rezervace živě. Vedoucí podniku (admi
 | **Technologie** | Flutter / Dart, Firebase (Authentication, Firestore, Hosting) |
 | **Zabezpečení** | bezpečnostní pravidla databáze na serveru |
 | **Jazyky** | zákaznická část česky a anglicky |
-| **Testy** | 115 testů aplikace + 86 testů bezpečnostních pravidel |
+| **Testy** | 115 testů aplikace + 88 testů bezpečnostních pravidel |
 
 ---
 
@@ -637,10 +646,11 @@ Projekt jsem nechala zkontrolovat nezávislým hodnocením (jiná AI v roli uči
 | Heslo k Wi-Fi mohl přečíst kdokoli (i nepřihlášený) | **skutečná chyba** | Heslo je teď ve zvláštním dokumentu `settings/private`, který čte jen přihlášený. Staré heslo se při dalším uložení nastavení samo přesunulo. Přibylo 6 testů pravidel. |
 | Počítadlo objednávek šlo posouvat bez objednávky (čísla by přeskakovala) | **skutečná chyba** | ID objednávky je `den_číslo` a pravidlo počítadla vyžaduje, aby ve stejném zápisu vznikla objednávka s tímto číslem. Přibyly 2 testy pravidel. |
 | Záznam „v práci“ šel smazat bez uložení hotové směny (směna by se ztratila) | **skutečná chyba** (nalezená při druhé kontrole) | ID směny je `uid_čas příchodu` a pravidlo pro smazání vyžaduje, aby ve stejném zápisu vznikla směna s tímto ID. Přibyly 3 testy pravidel. |
+| V profilu šel přepsat uložený e-mail a datum založení (třetí kontrola) | **drobnost** (na oprávnění vliv nemá) | E-mail se při úpravě profilu nesmí změnit, datum založení zůstává (nebo „teď“, protože aplikace při prvním přihlášení může profil uložit dvakrát). Přibyly 2 testy pravidel. |
 | Cena objednávky se neověřuje proti menu na serveru | **známé omezení** | Pravidla neumí projít seznam položek a serverová funkce vyžaduje placený tarif. Zmírnění: obsluha vidí upozornění na nesedící cenu a platí se u ní (viz tabulka výše). |
 | Limit rezervací, kolize stolů, razítka a otevírací doba se hlídají jen v aplikaci | **známé omezení** | Stejný důvod. Stůl k rezervaci přiděluje vždy obsluha (zákazník ho vybrat nemůže) a odměnu z karty obsluha ověřuje u objednávky. |
 
-U všech tří oprav jsem ověřila, že testy chybu opravdu poznají: opravu jsem v pravidlech dočasně vypnula a příslušný test selhal.
+U všech oprav jsem ověřila, že testy chybu opravdu poznají: opravu jsem v pravidlech dočasně vypnula a příslušný test selhal.
 
 ---
 
@@ -726,7 +736,7 @@ Testy jsou v JavaScriptu, protože nástroj Firebase pro testování pravidel (`
 
 | Soubor | Co testuje |
 |---|---|
-| `users.test.js` | nikdo si sám nedá roli obsluhy nebo admina, admin mění jen zákazník ↔ obsluha |
+| `users.test.js` | nikdo si sám nedá roli obsluhy nebo admina, admin mění jen zákazník ↔ obsluha, e-mail a datum založení profilu nejdou přepsat |
 | `orders.test.js` | kód stolu, číslo z počítadla (počítadlo jen spolu s objednávkou), zavřený podnik, odměny, stav jen o krok dopředu |
 | `menu_settings.test.js` | menu a nastavení mění jen admin, heslo k Wi-Fi jen pro přihlášené, limity produktů, kódy stolů |
 | `requests_reservations.test.js` | ochrana proti spamu u požadavků, rezervace (čas, počet osob, potvrzení) |
